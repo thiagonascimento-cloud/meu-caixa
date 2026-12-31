@@ -16,10 +16,39 @@
 <script>
 /* versão instalável: guarda tudo no aparelho, sem conta e sem servidor */
 {
-const abre=new Promise((ok,no)=>{const r=indexedDB.open('minha-vida',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const mem={},ouve=new Set();
-const carga=abre.then(d=>new Promise((ok,no)=>{const q=d.transaction('docs').objectStore('docs').openCursor();q.onsuccess=()=>{const c=q.result;if(c){mem[c.key]=c.value;c.continue()}else ok()};q.onerror=()=>no(q.error)}));
-const grava=(k,v)=>abre.then(d=>new Promise((ok,no)=>{const t=d.transaction('docs','readwrite');v===undefined?t.objectStore('docs').delete(k):t.objectStore('docs').put(v,k);t.oncomplete=()=>{v===undefined?delete mem[k]:mem[k]=v;canal?.postMessage(k);avisa(k);ok()};t.onerror=t.onabort=()=>no({code:t.error?.name==='QuotaExceededError'?'quota_exceeded':'erro'})}));
+const abre=new Promise((ok,no)=>{const r=indexedDB.open('minha-vida',2);r.onupgradeneeded=()=>['docs','meta','cfg'].forEach(n=>r.result.objectStoreNames.contains(n)||r.result.createObjectStore(n));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const mem={},meta={},cfg={},ouve=new Set();
+const le=(d,n,o)=>new Promise((ok,no)=>{const q=d.transaction(n).objectStore(n).openCursor();q.onsuccess=()=>{const c=q.result;if(c){o[c.key]=c.value;c.continue()}else ok()};q.onerror=()=>no(q.error)});
+const carga=abre.then(d=>Promise.all([le(d,'docs',mem),le(d,'meta',meta),le(d,'cfg',cfg)]));
+/* foto do Meu Caixa não vai para a planilha: é lida de novo quando precisar */
+const vaiP=k=>!k.endsWith('/caixa/foto');
+const tx=(f)=>abre.then(d=>new Promise((ok,no)=>{const t=d.transaction(['docs','meta','cfg'],'readwrite');f(t);t.oncomplete=ok;t.onerror=t.onabort=()=>no({code:t.error?.name==='QuotaExceededError'?'quota_exceeded':'erro'})}));
+const poe=(t,k,v,m)=>{v===undefined?t.objectStore('docs').delete(k):t.objectStore('docs').put(v,k);t.objectStore('meta').put(m,k)};
+const grava=async(k,v)=>{const m={t:Math.max(Date.now(),(meta[k]?.t||0)+1),d:1};await tx(t=>poe(t,k,v,m));v===undefined?delete mem[k]:mem[k]=v;meta[k]=m;canal?.postMessage(k);avisa(k);if(vaiP(k))agenda()};
+const guardaCfg=async(n,v)=>{await tx(t=>v==null?t.objectStore('cfg').delete(n):t.objectStore('cfg').put(v,n));if(v==null)delete cfg[n];else cfg[n]=v};
+/* conexões com planilhas Google do próprio dono */
+const URL_OK=/^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/;
+const cod=(p,c)=>p+'.'+btoa(JSON.stringify({u:c.url,k:c.chave})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const lerCod=(p,s)=>{try{s=String(s).trim();if(!s.startsWith(p+'.'))return null;const o=JSON.parse(atob(s.slice(p.length+1).replace(/-/g,'+').replace(/_/g,'/')));return URL_OK.test(o.u)&&typeof o.k==='string'&&o.k.length>=8?{url:o.u,chave:o.k}:null}catch{return null}};
+const pede=async(c,o)=>{const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({chave:c.chave,...o})});const j=await r.json();if(!j.ok)throw{code:j.erro||'falha'};return j};
+let tm=0,roda=false,outra=false;const est={s:'',hora:0};
+const agenda=(ms=1500)=>{if(!cfg.vida)return;clearTimeout(tm);tm=setTimeout(sinc,ms)};
+async function sinc(){
+  if(!cfg.vida)return;if(roda){outra=true;return}roda=true;const c=cfg.vida;
+  try{await carga;
+    for(const k in mem)if(!meta[k])meta[k]={t:1,d:1};
+    const su=Object.keys(meta).filter(k=>meta[k].d&&vaiP(k)).slice(0,300),en=su.map(k=>({k,t:meta[k].t,v:k in mem?mem[k]:null}));
+    const j=await pede(c,{desde:cfg.desde||0,itens:en});if(cfg.vida!==c)return;
+    const ch=(j.itens||[]).filter(x=>x&&typeof x.k==='string'&&x.k.startsWith('data/users/eu/lists/')&&x.t>(meta[x.k]?.t||0)),lim=en.filter(x=>meta[x.k].t===x.t);
+    await tx(t=>{ch.forEach(x=>poe(t,x.k,x.v===null?undefined:x.v,{t:x.t,d:0}));lim.forEach(x=>t.objectStore('meta').put({t:x.t,d:0},x.k));t.objectStore('cfg').put(j.agora,'desde')});
+    ch.forEach(x=>{x.v===null?delete mem[x.k]:mem[x.k]=x.v;meta[x.k]={t:x.t,d:0}});lim.forEach(x=>{if(meta[x.k].t===x.t)meta[x.k]={t:x.t,d:0}});cfg.desde=j.agora;
+    new Set(ch.map(x=>x.k.split('/').slice(0,-1).join('/'))).forEach(p=>avisa(p+'/x'));
+    est.s='ok';est.hora=Date.now();if(Object.keys(meta).some(k=>meta[k].d&&vaiP(k)))outra=true;
+  }catch(e){est.s=e?.code==='chave'?'chave':'fora'}
+  finally{roda=false;if(outra&&est.s==='ok'){outra=false;agenda(300)}else outra=false;window.MV.muda?.()}
+}
+window.MV={carga,cfg,est,cod,lerCod,URL_OK,pede,sinc,guardaCfg};
+addEventListener('online',()=>agenda(300));document.addEventListener('visibilitychange',()=>agenda(document.hidden?0:300));setInterval(()=>document.hidden||agenda(0),60000);carga.then(()=>agenda(100));
 const avisa=k=>ouve.forEach(o=>{if(k.startsWith(o.p+'/'))o.f()});
 const canal=self.BroadcastChannel?new BroadcastChannel('minha-vida'):null;if(canal)canal.onmessage=()=>location.reload();
 const junta=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?junta(o[k]&&typeof o[k]==='object'?o[k]:{},b[k]):b[k];return o};
@@ -996,9 +1025,9 @@ function vDinheiro(){
     $('duo').innerHTML=`<div style="grid-column:1/-1"><div class="bar" style="margin:0"><i style="width:${pc}%"></i></div><p class="soft" style="margin-top:6px">Comprometido ${brl(A0.com)} de ${brl(A0.lim)} (${pc}%)${A0.aj?`. ${A0.aj<0?'Já desconta '+brl(-A0.aj)+' antecipados antes':'Inclui '+brl(A0.aj)+' de antecipação ou poupança'}`:''}</p></div><div><p class="soft">Gastei hoje</p><p class="big">${brl(G[h0]||0)}</p></div>${A1?.lim?`<div><p class="soft">${A1.resta>=0?'Livre em':'Passou em'} ${nomeMes(m1)}</p><p class="big">${brl(Math.abs(A1.resta))}</p></div>`:''}`}
   else{$('g-rot').textContent='Gastei hoje';$('g-hoje').textContent=brl(G[h0]||0);$('duo').innerHTML=`<div><p class="soft">Últimos 7 dias</p><p class="big">${brl(s7)}</p></div><div><p class="soft">Neste mês</p><p class="big">${brl(sm)}</p></div>`}
   const E3=[somaM(m0,-1),m0,m1].map(m=>[m,mesDe(m)]),mE=Math.max(1,...E3.map(([,x])=>x?Math.max(x.g,x.p):0))*1.08;
-  const evo=!bs?'':`<div class="sec"><h2>Evolução dos meus gastos</h2><div class="evo">${E3.map(([m,x])=>`<div class="${m===m0?'at':m>m0?'pv':''}"><div class="col">${x?`<i style="height:${x.g/mE*100}%"></i>${x.p?`<u style="bottom:${x.p/mE*100}%"></u>`:''}`:''}</div><b>${x?brl(x.g):'sem dados'}</b><span class="soft">${m>m0?'previsto ':''}${nomeMes(m)}</span></div>`).join('')}</div><p class="soft" style="margin-top:10px">Por mês do pagamento. A linha é o quanto entra. ${A1?.lim?`Comprando hoje no cartão que vence no mês seguinte, o valor cai em ${nomeMes(m1)}. `:''}Base: ${bs.id==='print'?'print':'backup'} do Meu Caixa de ${esc(quando(bs.em).toLowerCase())}${novos().length?', mais o que lançou aqui depois':''}.</p></div>`;
+  const evo=!bs?'':`<div class="sec"><h2>Evolução dos meus gastos</h2><div class="evo">${E3.map(([m,x])=>`<div class="${m===m0?'at':m>m0?'pv':''}"><div class="col">${x?`<i style="height:${x.g/mE*100}%"></i>${x.p?`<u style="bottom:${x.p/mE*100}%"></u>`:''}`:''}</div><b>${x?brl(x.g):'sem dados'}</b><span class="soft">${m>m0?'previsto ':''}${nomeMes(m)}</span></div>`).join('')}</div><p class="soft" style="margin-top:10px">Por mês do pagamento. A linha é o quanto entra. ${A1?.lim?`Comprando hoje no cartão que vence no mês seguinte, o valor cai em ${nomeMes(m1)}. `:''}Base: ${bs.id==='print'?'print':'dados'} do Meu Caixa de ${esc(quando(bs.em).toLowerCase())}${novos().length?', mais o que lançou aqui depois':''}.</p></div>`;
   const LA=[...L('lancos')].sort((a,b)=>(b.criado||0)-(a.criado||0)).slice(0,30);
-  const dias=`<div class="sec"><div class="row sp"><h2>Meus dias</h2><span class="soft">${brl(s7)} em 7 dias</span></div>${f7.map(x=>`<div class="dg"><span class="soft">${x===h0?'Hoje':x===mais(h0,-1)?'Ontem':maiusc(dt(x).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'}))}</span><div class="bar"><i style="width:${(G[x]||0)/mx*100}%"></i></div><span class="val">${brl(G[x]||0)}</span></div>`).join('')}<p class="soft" style="margin:8px 0 12px">Só gastos seus, pela data da compra. ${ft?'Inclui o backup do Meu Caixa ('+esc(quando(ft.em).toLowerCase())+') e o que você lançou aqui depois.':'Por enquanto, soma só o que você lança aqui. Para trazer o que já está no Meu Caixa, use o backup de lá.'}</p><div class="chips"><button class="sec2" data-a="novo" data-k="caixa">${ft?'Atualizar com backup':'Trazer do Meu Caixa'}</button><a class="sec2 lk" href="${MC}" target="_blank" rel="noopener">Abrir o Meu Caixa</a></div></div>`;
+  const dias=`<div class="sec"><div class="row sp"><h2>Meus dias</h2><span class="soft">${brl(s7)} em 7 dias</span></div>${f7.map(x=>`<div class="dg"><span class="soft">${x===h0?'Hoje':x===mais(h0,-1)?'Ontem':maiusc(dt(x).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'}))}</span><div class="bar"><i style="width:${(G[x]||0)/mx*100}%"></i></div><span class="val">${brl(G[x]||0)}</span></div>`).join('')}<p class="soft" style="margin:8px 0 12px">Só gastos seus, pela data da compra. ${ft?(MV.cfg.caixa?'Lido direto do Meu Caixa.':'Inclui o Meu Caixa de '+esc(quando(ft.em).toLowerCase())+'.'):'Por enquanto, soma só o que você lança aqui.'}</p><div class="chips">${MV.cfg.caixa?'':'<button class="sec2" data-a="ajustes">Ler o Meu Caixa sozinho</button>'}<a class="sec2 lk" href="${MC}" target="_blank" rel="noopener">Abrir o Meu Caixa</a></div></div>`;
   const la=bloco('Lançados por aqui',LA.map(x=>`<div class="it"><button class="tx row sp" data-a="abre" data-k="lancos" data-id="${esc(x.id)}"><span><b>${esc(x.marca)}</b><span class="soft">${esc(quando(x.data))}${x.pessoa?' · de '+esc(x.pessoa):''}</span></span><span class="val">${x.tipo==='gasto'?'':'+ '}${brl(x.cent)}</span></button><a class="reen" href="${esc(paraMC(x))}" target="_blank" rel="noopener" aria-label="Enviar ${esc(x.marca)} de novo ao Meu Caixa">Reenviar</a></div>`).join(''));
   return evo+dias+vContas()+la;
 }
@@ -1103,7 +1132,7 @@ function desenha(){
   document.querySelectorAll('nav button').forEach(b=>b.dataset.v===U.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   vHero();if(!pronto()&&!U.falhou){if(U.tab!=='hoje')$('c-'+U.tab).innerHTML='<p class="soft sec">Abrindo seus dados…</p>';return}
   if(!pronto()){$('c-'+U.tab).innerHTML='<p class="soft sec">Seus dados não apareceram agora, mas nada foi apagado.</p>';return}
-  const f=document.activeElement?.id;$('c-'+U.tab).innerHTML=V[U.tab]();if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true});
+  const f=document.activeElement?.id;$('c-'+U.tab).innerHTML=V[U.tab]()+(U.tab==='hoje'&&!MV.cfg.vida&&!(()=>{try{return localStorage.mv_conv&&difD(localStorage.mv_conv)>-7}catch{}})()?'<div class="fat sec"><b>Deixe o app salvar sozinho</b><br>Conecte uma vez a uma planilha Google sua e não precise mais fazer cópia.<div class="chips" style="margin-top:10px"><button class="sec2" style="background:var(--bg)" data-a="ajustes">Conectar</button><button class="reen" data-a="depoisC">Depois</button></div></div>':'');if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true});
 }
 function vai(t){U.tab=t;desenha();scrollTo(0,0);try{localStorage.mv_tab=t}catch{}}
 
@@ -1183,6 +1212,19 @@ const F={
   ler:v=>{if(!v.t.trim()&&!v.corpo.trim())throw'Escreva um título ou um texto.';return{tipo:v.tipo,t:v.t.trim(),corpo:v.corpo,data:v.data||hoje(),humor:v.humor,fixa:!!v.fixa,editado:Date.now()}}}
 };
 let novoBk=null;
+const fazBk=o=>{const ok=x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.data)&&x.valor>0,ps={};[...o.gastos,...(o.pagamentos||[])].forEach(x=>{const n=String(x?.pessoa||'').trim();if(n)ps[n.toLowerCase()]=n});
+  return{em:hoje(),ts:Date.now(),meses:resumoMeses(o),g:o.gastos.filter(x=>ok(x)&&!String(x.pessoa||'').trim()).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,1500).map(x=>({d:x.data,c:Math.round(x.valor*100),m:String(x.marca||'').slice(0,40)})),pessoas:Object.values(ps).slice(0,100),cartoes:(o.cartoes||[]).filter(c=>c?.nome&&c.id!=='sys-sem-cartao').slice(0,40).map(c=>({id:String(c.id),nome:String(c.nome),prox:c.venceProxMes!==false}))}};
+/* lê o Meu Caixa direto da planilha dele; só leitura, não muda nada lá */
+let lendoMC=false;
+async function leMC(){const c=MV.cfg.caixa;if(!c||lendoMC||!pronto())return;lendoMC=true;
+  try{const j=await MV.pede(c,{}),o=j.dados;if(!Array.isArray(o?.gastos))throw{code:'falha'};const b=fazBk({gastos:o.gastos,proventos:o.proventos||[],pagamentos:o.pagamentos||[],cartoes:o.cartoes||[]}),f=foto(),lp=x=>x&&JSON.stringify([x.em,x.meses,x.g,x.pessoas,x.cartoes]);
+    U.mcS='ok';if(MV.cfg.caixa===c&&lp(b)!==lp(f&&{em:f.em,meses:f.meses,g:f.g,pessoas:f.pessoas,cartoes:f.cartoes}))await grava('caixa','foto','set',b)}
+  catch(e){U.mcS=e?.code==='chave'?'chave':'fora'}finally{lendoMC=false;stC();if(U.tab==='dinheiro')desenha()}}
+const stC=()=>{const a=$('st-v'),b=$('st-c');if(a)a.textContent=!MV.cfg.vida?'':MV.est.s==='ok'?'Tudo salvo na sua planilha às '+new Date(MV.est.hora).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':MV.est.s==='chave'?'A planilha recusou a chave. Conecte de novo.':MV.est.s==='fora'?'Sem conexão agora. Envio sozinho quando voltar.':'Enviando…';if(b)b.textContent=!MV.cfg.caixa?'':U.mcS==='ok'?'Lendo o Meu Caixa direto, sem backup.':U.mcS==='chave'?'O Meu Caixa recusou a chave. Conecte de novo.':U.mcS==='fora'?'Não consegui ler agora. Tento de novo sozinho.':'Lendo…'};
+MV.muda=stC;
+const conex=()=>`<h2 style="margin-top:10px">Salvar sozinho no Google</h2>`+(MV.cfg.vida?`<p id="st-v" class="fat" role="status"></p><button type="button" class="sec2" data-a="cpCod">Copiar código para outro aparelho</button><button type="button" class="late" data-a="desV">Desconectar</button>`:`<p class="soft">Conecte uma vez e nunca mais precisa baixar cópia. Tudo vai para uma planilha privada sua.</p><a class="sec2 lk" href="conectar.html" target="_blank" rel="noopener">Ver o passo a passo</a>${inp('cv','Código, ou endereço do App da Web','','autocapitalize="off" spellcheck="false" placeholder="mv1.… ou https://script.google.com/…"')}${inp('ck','Chave (só se colou o endereço)','','autocapitalize="off" spellcheck="false"')}<button type="button" class="pri" data-a="conV">Conectar</button>`)
+ +`<h2 style="margin-top:10px">Ler o Meu Caixa sozinho</h2>`+(MV.cfg.caixa?`<p id="st-c" class="fat" role="status"></p><button type="button" class="late" data-a="desC">Desconectar</button>`:`<p class="soft">No Meu Caixa, em Planilha Google, toque em “Copiar código de conexão” e cole aqui.</p>${inp('cc','Código do Meu Caixa','','autocapitalize="off" spellcheck="false" placeholder="mc1.…"')}<button type="button" class="pri" data-a="conC">Conectar</button>`)+`<p id="erro2" class="late" role="alert" hidden></p>`;
+const er2=m=>{$('erro2').textContent=m;$('erro2').hidden=false};
 async function leBk(a){novoBk=null;$('erro').hidden=true;try{const o=JSON.parse(await a.text());if(o.app!=='meu-caixa'||!Array.isArray(o.gastos))throw 0;
   const ok=x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.data)&&x.valor>0,ps={};[...o.gastos,...(o.pagamentos||[])].forEach(x=>{const n=String(x?.pessoa||'').trim();if(n)ps[n.toLowerCase()]=n});
   const g=o.gastos.filter(x=>ok(x)&&!String(x.pessoa||'').trim()).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,1500).map(x=>({d:x.data,c:Math.round(x.valor*100),m:String(x.marca||'').slice(0,40)}));
@@ -1225,7 +1267,7 @@ function dicLista(){const q=semAc($('dq').value.trim()),P=palTodas().filter(w=>!
 function ajustes(){
   if(!pronto()){toast('Seus dados ainda estão abrindo.');return}
   const c=L('config').find(x=>x.id==='app')||{};U.sheet={k:'_aj'};
-  D.innerHTML=`<form id="fa"><div class="row sp"><h2>Ajustes</h2><button type="button" data-a="fecha" class="sec2">Fechar</button></div>${inp('nome','Como quer ser chamado',c.nome,'maxlength="40"')}<p id="erro" class="late" role="alert" hidden></p><button class="pri">Salvar</button><h2 style="margin-top:10px">Cópia de segurança</h2><p class="soft">Seus dados ficam só neste iPhone. Se apagar o app ou trocar de aparelho, eles somem, então baixe uma cópia de vez em quando.</p><button type="button" class="sec2" data-a="copia">${baixar?'Baixar cópia':'Copiar tudo'}</button>${cp('arq','Restaurar de uma cópia','<input type="file" id="i-arq" accept=".json,application/json">')}<div id="rest"></div></form>`;D.showModal();
+  D.innerHTML=`<form id="fa"><div class="row sp"><h2>Ajustes</h2><button type="button" data-a="fecha" class="sec2">Fechar</button></div>${inp('nome','Como quer ser chamado',c.nome,'maxlength="40"')}<p id="erro" class="late" role="alert" hidden></p><button class="pri">Salvar</button>${conex()}<h2 style="margin-top:10px">Cópia em arquivo</h2><p class="soft">${MV.cfg.vida?'Opcional: seus dados já são salvos sozinhos na planilha.':'Sem a conexão acima, seus dados ficam só neste aparelho.'}</p><button type="button" class="sec2" data-a="copia">${baixar?'Baixar cópia':'Copiar tudo'}</button>${cp('arq','Restaurar de uma cópia','<input type="file" id="i-arq" accept=".json,application/json">')}<div id="rest"></div></form>`;if(!D.open)D.showModal();stC();
 }
 async function salvaAj(){const c=L('config').find(x=>x.id==='app');if(await tenta(grava('config','app',c?'upd':'set',{nome:$('i-nome').value.trim()}))){U.sheet=null;D.close();toast('Salvo.')}}
 async function copia(){const o={app:'minha-vida',versao:1,em:new Date().toISOString(),dados:{}};COLS.forEach(c=>o.dados[c]=L(c));const s=JSON.stringify(o,null,1);
@@ -1263,6 +1305,16 @@ const A={
  retoma:()=>gravaR({pausa:{agua:false,meds:false}}),
  popDepois:()=>{soneca[popQ.k]=Date.now()+6e5;$('pop').close()},
  rotCfg:()=>{const c=RC();abre('rot',{...c})},
+ conV:async b=>{const s=$('i-cv').value.trim(),k=$('i-ck').value.trim(),c=MV.lerCod('mv1',s)||(MV.URL_OK.test(s)&&k.length>=8?{url:s,chave:k}:null);if(!c)return er2('Cole o código mv1 inteiro, ou o endereço que termina em /exec junto com a chave.');b.disabled=true;b.textContent='Conectando…';
+  try{await MV.pede(c,{desde:Date.now()*2})}catch(e){b.disabled=false;b.textContent='Conectar';return er2(e?.code==='chave'?'A chave não confere.':'A planilha não respondeu. Confira se a implantação está para “Qualquer pessoa”.')}
+  await MV.guardaCfg('desde',null);await MV.guardaCfg('vida',c);ajustes();await MV.sinc();desenha()},
+ desV:async()=>{await MV.guardaCfg('vida',null);await MV.guardaCfg('desde',null);ajustes()},
+ cpCod:async()=>{try{await navigator.clipboard.writeText(MV.cod('mv1',MV.cfg.vida));toast('Código copiado. Ele dá acesso aos seus dados: não compartilhe.')}catch{toast('Não consegui copiar.')}},
+ conC:async b=>{const c=MV.lerCod('mc1',$('i-cc').value);if(!c)return er2('Cole o código mc1 inteiro, copiado do Meu Caixa.');b.disabled=true;b.textContent='Conectando…';
+  try{const j=await MV.pede(c,{});if(!Array.isArray(j.dados?.gastos))throw 0}catch(e){b.disabled=false;b.textContent='Conectar';return er2('O Meu Caixa não respondeu. Copie o código de novo e tente outra vez.')}
+  await MV.guardaCfg('caixa',c);ajustes();leMC()},
+ desC:async()=>{await MV.guardaCfg('caixa',null);U.mcS='';ajustes()},
+ depoisC:()=>{try{localStorage.mv_conv=hoje()}catch{}desenha()},
  crVai:()=>{try{som=som||new(window.AudioContext||window.webkitAudioContext)();som.resume()}catch{}
   if(CR.ini)CR={...CR,ac:crMs(),ini:0};else CR={...CR,ac:CR.fim?0:CR.ac,fim:0,ini:Date.now()};crSalva();crMostra()},
  crZera:()=>{CR={...CR,ini:0,ac:0,fim:0};crSalva();crMostra()},
@@ -1300,7 +1352,7 @@ $('b-lanca').addEventListener('click',e=>{const i=$('q-lanca'),t=i.value.trim(),
   $('b-lanca').href=paraMC(x);tenta(grava('lancos',novoId('lancos'),'set',{...x,criado:Date.now()}));toast('Guardado aqui. Falta confirmar no Meu Caixa.');setTimeout(()=>{i.value='';previa()},50)});
 $('rapida').addEventListener('submit',async e=>{e.preventDefault();const i=$('q-hoje'),t=i.value.trim();if(!t)return;if(!pronto()){toast('Seus dados ainda estão abrindo.');return}
   i.value='';const d=hoje();if(!await tenta(grava('tarefas',novoId('tarefas'),'set',{t,data:d,hora:'',area:'',rep:'',obs:'',imp:false,dia:+d.slice(8),feita:false,feitaEm:'',criado:Date.now()}))&&!i.value)i.value=t});
-let marca='';const vira=()=>{const m=hoje()+new Date().getHours();if(m!==marca){marca=m;desenha()}};setInterval(vira,60000);document.addEventListener('visibilitychange',()=>document.hidden||(vira(),vePop()));
+let marca='';const vira=()=>{const m=hoje()+new Date().getHours();if(m!==marca){marca=m;desenha()}};setInterval(vira,60000);document.addEventListener('visibilitychange',()=>document.hidden||(vira(),vePop(),leMC()));
 setInterval(()=>{if(U.tab==='saude'&&!document.hidden&&pronto()&&!D.open){const f=faltaA(),e=$('ag-f');if(e&&f!==null)e.textContent=f?`Próximo em ${f} min`:'Hora de beber água'}vePop()},20000);
 $('pop').addEventListener('cancel',e=>{e.preventDefault();A.popDepois()});
 
@@ -1317,7 +1369,7 @@ async function liga(volta){
     if(!q.metadata.fromCache){certo.add(c);if(certo.size===COLS.length){clearTimeout(lento);U.falhou=0;aviso('')}}
     if(S[c]||!q.metadata.fromCache||q.size)S[c]=q.docs.map(x=>({...x.data(),id:x.id}));
     desenha();
-    if(!antes&&pronto()&&!(volta?.k in F))setTimeout(vePop,1200);
+    if(!antes&&pronto()){leMC();if(!(volta?.k in F))setTimeout(vePop,1200)}
     if(!antes&&pronto()&&volta?.k in F){const x=volta.id?acha(volta.k,volta.id)||volta.x:volta.x;abre(volta.k,x,volta.v);volta=null}
   },()=>{clearTimeout(lento);aviso('A conexão com seus dados caiu. Feche e abra o app de novo.')}));
 }
