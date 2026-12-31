@@ -2,16 +2,18 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Minha vida mudou de endereço</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;background:#08727b;color:#fff;font:18px/1.5 system-ui,sans-serif;display:grid;place-items:center}main{max-width:480px;padding:28px 22px}h1{font-size:34px;line-height:1.1;margin:0 0 14px}a,button{display:block;width:100%;box-sizing:border-box;text-align:center;font:inherit;font-weight:700;border:0;border-radius:14px;padding:15px;margin-top:18px;text-decoration:none;background:#ffc53d;color:#3a2600}button{background:#fff;color:#08727b}#s{margin-top:22px;padding:16px;border:2px solid #ffc53d;border-radius:14px}</style></head><body><main>
 <h1>O Minha vida mudou de endereço</h1><p>Agora ele é um app separado do Meu Caixa. Abra o endereço novo e instale por lá.</p>
-<a id="ir" href="https://thiagonascimento-cloud.github.io/minha-vida/">Abrir o Minha vida</a>
-<div id="s" hidden><b>Há dados só neste aparelho</b><br>Baixe uma cópia antes e, no app novo, use Ajustes &gt; Restaurar de uma cópia.<button id="b">Baixar cópia</button></div></main>
+<a id="ir" href="https://thiagomiguel2013tm-oss.github.io/minha-vida/">Abrir o Minha vida</a>
+<div id="s" hidden><b>Há dados só neste aparelho</b><br>Baixe uma cópia antes e, no app novo, use Ajustes &gt; Restaurar de uma cópia.<button id="b">Baixar cópia</button></div><div id="c" hidden style="margin-top:22px"><b>Para ligar o app novo aos seus dados</b><br>Copie cada código aqui e cole em Ajustes do app novo. São como senhas: não compartilhe.<button id="cv" hidden>Copiar código do Minha vida</button><button id="cm" hidden>Copiar código do Meu Caixa</button></div></main>
 <script>
 /* leva junto a aba (#saude...) e avisa se houver algo ainda não enviado à planilha */
 document.getElementById('ir').href+=location.hash;
-if('serviceWorker'in navigator)navigator.serviceWorker.getRegistrations().then(l=>l.filter(r=>r.scope.endsWith('/meu-caixa/minha-vida/')).forEach(r=>r.unregister()));
+if('serviceWorker'in navigator)navigator.serviceWorker.getRegistrations().then(l=>l.filter(r=>r.scope.endsWith('/minha-vida/')).forEach(r=>r.unregister()));
 (async()=>{const bs=indexedDB.databases?await indexedDB.databases():[{name:'minha-vida'}];if(!bs.some(b=>b.name==='minha-vida'))return;
 const d=await new Promise((ok,no)=>{const r=indexedDB.open('minha-vida');r.onsuccess=()=>ok(r.result);r.onerror=no});if(!d.objectStoreNames.contains('docs')){d.close();return}
 const le=n=>new Promise(ok=>{if(!d.objectStoreNames.contains(n))return ok({});const o={},q=d.transaction(n).objectStore(n).openCursor();q.onsuccess=()=>{const c=q.result;if(c){o[c.key]=c.value;c.continue()}else ok(o)}});
-const D=await le('docs'),M=await le('meta'),C=await le('cfg');d.close();const P=Object.keys(D).filter(k=>!k.endsWith('/caixa/foto')&&(!C.vida||!M[k]||M[k].d));if(!P.length)return;
+const cod=(p,c)=>p+'.'+btoa(JSON.stringify({u:c.url,k:c.chave})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const bt=(id,t)=>{const b=document.getElementById(id),x=b.textContent;b.hidden=false;document.getElementById('c').hidden=false;b.onclick=async()=>{try{await navigator.clipboard.writeText(t);b.textContent='Copiado. Agora cole no app novo'}catch{b.textContent='Não consegui copiar'}setTimeout(()=>b.textContent=x,4000)}};
+const D=await le('docs'),M=await le('meta'),C=await le('cfg');d.close();if(C.vida)bt('cv',cod('mv1',C.vida));let mc=C.caixa;try{mc=mc||JSON.parse(localStorage.getItem('meu-caixa-sync'))}catch{}if(mc?.url&&mc.chave)bt('cm',cod('mc1',mc));const P=Object.keys(D).filter(k=>!k.endsWith('/caixa/foto')&&(!C.vida||!M[k]||M[k].d));if(!P.length)return;
 document.getElementById('s').hidden=false;document.getElementById('b').onclick=async()=>{const o={app:'minha-vida',versao:1,em:new Date().toISOString(),dados:{}};for(const k in D){const p=k.split('/');(o.dados[p[4]]??=[]).push({...D[k],id:p.slice(5).join('/')})}
 const f=new File([JSON.stringify(o,null,1)],'minha-vida-copia.json',{type:'application/json'});try{if(navigator.canShare?.({files:[f]})&&/iPhone|iPad|Android/.test(navigator.userAgent)){await navigator.share({files:[f]});return}}catch{return}const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}})().catch(()=>{});
 </script></body></html>
