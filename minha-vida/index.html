@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Minha vida</title>
+<meta name="claude:search" content="Aplicativo pessoal em português para organizar o dia a dia no celular: tarefas, treino com calendário e cronômetro, ideias para relaxar, filmes, palavra do dia, playlists, gastos por dia, contas a vencer, resumo de exames de saúde, contador de água, lembrete de medicação, notas e diário em um só lugar. A pessoa marca o que fez, anota contas a pagar, lança gastos no seu site de finanças e escreve notas, e tudo fica salvo. Abre com um mar ilustrado em que uma jangada avança conforme o dia é concluído. Também: organizador pessoal, lista de tarefas, diário de treino.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Minha vida">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#08727b">
+<script>
+/* versão instalável: guarda tudo no aparelho, sem conta e sem servidor */
+{
+const abre=new Promise((ok,no)=>{const r=indexedDB.open('minha-vida',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const mem={},ouve=new Set();
+const carga=abre.then(d=>new Promise((ok,no)=>{const q=d.transaction('docs').objectStore('docs').openCursor();q.onsuccess=()=>{const c=q.result;if(c){mem[c.key]=c.value;c.continue()}else ok()};q.onerror=()=>no(q.error)}));
+const grava=(k,v)=>abre.then(d=>new Promise((ok,no)=>{const t=d.transaction('docs','readwrite');v===undefined?t.objectStore('docs').delete(k):t.objectStore('docs').put(v,k);t.oncomplete=()=>{v===undefined?delete mem[k]:mem[k]=v;canal?.postMessage(k);avisa(k);ok()};t.onerror=t.onabort=()=>no({code:t.error?.name==='QuotaExceededError'?'quota_exceeded':'erro'})}));
+const avisa=k=>ouve.forEach(o=>{if(k.startsWith(o.p+'/'))o.f()});
+const canal=self.BroadcastChannel?new BroadcastChannel('minha-vida'):null;if(canal)canal.onmessage=()=>location.reload();
+const junta=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?junta(o[k]&&typeof o[k]==='object'?o[k]:{},b[k]):b[k];return o};
+const copia=x=>JSON.parse(JSON.stringify(x));let n=0;
+const doc=p=>({id:p.split('/').pop(),set:async v=>{await carga;await grava(p,copia(v))},update:async v=>{await carga;if(!mem[p])throw{code:'invalid_argument'};await grava(p,junta(mem[p],copia(v)))},delete:async()=>{await carga;await grava(p,undefined)}});
+const collection=p=>({doc:i=>doc(p+'/'+(i||Date.now().toString(36)+(n++).toString(36)+Math.random().toString(36).slice(2,8))),onSnapshot:(f,e)=>{const o={p,f:()=>{const d=Object.keys(mem).filter(k=>k.startsWith(p+'/')).sort().map(k=>({id:k.slice(p.length+1),exists:true,data:()=>mem[k]}));f({docs:d,size:d.length,metadata:{fromCache:false}})}};carga.then(()=>{ouve.add(o);o.f()},()=>e?.({code:'erro'}));return()=>ouve.delete(o)}});
+const save=async({filename,data})=>{const a=new File([data],filename,{type:'application/json'});if(navigator.canShare?.({files:[a]})){await navigator.share({files:[a]});return}const l=document.createElement('a');l.href=URL.createObjectURL(a);l.download=filename;document.body.append(l);l.click();l.remove()};
+window.claude={use:async x=>x==='db'?{doc,collection}:x==='user'?{id:async()=>'eu'}:x==='downloads'?{save}:null};
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+}
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Mar de jangada: verde-mar domina, areia clara apoia, coral marca a ação. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#06181c);--ink:light-dark(#0c2a30,#eaf6f6);--soft:light-dark(#4b666b,#9dbabd);--field:light-dark(#e6f4f2,#0e2a30);--line:light-dark(#cfe3e1,#1d4149);--sea:light-dark(#08727b,#0a5660);--seaT:light-dark(#08727b,#6fd3d3);--coral:light-dark(#d2371f,#ff7a61);--onCoral:light-dark(#fff,#2b0903);--sun:#ffc53d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:150px;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.big{font-family:"Familjen Grotesk",Figtree,sans-serif;line-height:1.1;margin:0;font-weight:600}
+h2{font-size:21px}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+textarea{resize:vertical;min-height:150px}
+.wrap{max-width:760px;margin:auto;padding:0 18px}
+.sec{margin-top:30px}.sec>h2{margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}
+.soft{color:var(--soft);font-size:14px}.late{color:var(--coral);font-weight:600}
+.pri{background:var(--coral);color:var(--onCoral);border-radius:14px;padding:10px 20px;font-weight:700}
+.sec2{background:var(--field);border-radius:14px;padding:10px 16px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#hero{position:relative;height:318px;overflow:hidden;color:var(--h);--h:#07313a;--s1:#7fd0e6;--s2:#d6f1ee;--orb:#ffd34f;--m1:#2ba6a8;--m2:#118790;--hill:#5fae8f;--cloud:#fff}
+#hero.manha{--s1:#ffb98a;--s2:#ffe7b8;--orb:#fff3c4;--h:#46200f;--hill:#5a9c86;--cloud:#fff0dc}
+#hero.tarde{--s1:#ff8a63;--s2:#ffd28a;--orb:#fff0b0;--h:#40150a;--m1:#2b8f98;--hill:#386f6c;--cloud:#ffc6a0}
+#hero.noite{--s1:#0a2540;--s2:#1f5f77;--orb:#f6f0d6;--h:#fff;--m1:#12606c;--m2:#0c4a56;--hill:#0f3d47;--cloud:#2a5874}
+#hero svg.cena{position:absolute;inset:0;width:100%;height:100%}
+#hero .wrap{position:relative;padding-top:20px}
+#hero h1{font-size:34px;max-width:9.5em}
+#gear{margin:-6px -10px 0 0;width:44px;flex:none}
+#barco{position:absolute;bottom:62px;left:0;width:104px;transition:left 1.1s cubic-bezier(.3,.8,.3,1)}
+#barco svg{display:block;animation:boia 4.5s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes boia{50%{transform:translateY(4px) rotate(-1.6deg)}}
+#prog{position:absolute;bottom:18px;left:0;right:0;color:#fff;font-weight:600}
+#aviso{background:var(--sun);color:#3a2600;padding:12px 18px;font-weight:600}
+.top{background:var(--sea);color:#fff;padding:24px 0 22px}.top h1{font-size:34px}.top .soft{color:#d5efee}
+</style>
+<div id="aviso" role="status" hidden></div>
+<header id="hero">
+<svg class="cena" viewBox="0 0 800 318" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s1)"/><stop offset="1" stop-color="var(--s2)"/></linearGradient></defs>
+<rect width="800" height="318" fill="url(#ceu)"/>
+<circle cx="415" cy="122" r="50" fill="var(--orb)" opacity=".3"/><circle cx="415" cy="122" r="35" fill="var(--orb)"/>
+<g fill="var(--cloud)" opacity=".75"><path d="M250 146q6-20 28-16 14-22 38-6 24-4 28 22z"/><path d="M600 86q4-14 20-12 12-16 30-4 18-2 22 16z"/></g>
+<g transform="translate(-62 0)"><path d="M470 206q50-30 110-22 60-24 220-14v40H470z" fill="var(--hill)"/>
+<g fill="none" stroke="var(--hill)" stroke-width="5" stroke-linecap="round"><path d="M556 188q4-34-6-58M588 186q0-24 8-42"/><path stroke-width="6" d="M550 130q-20-10-30 8M550 130q-10-20-28-14M550 130q14-18 30-6M550 130q22-4 26 16M596 144q-16-8-24 6M596 144q-6-16-20-12M596 144q12-14 24-4M596 144q16 0 20 14"/></g></g>
+<rect y="202" width="800" height="116" fill="var(--m1)"/>
+<path d="M392 212h50M380 222h70M396 232h40" stroke="var(--orb)" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<path d="M0 254q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v64H0z" fill="var(--m2)"/>
+</svg>
+<div id="barco" aria-hidden="true"><svg viewBox="0 0 104 112"><path d="M46 8Q104 46 84 88L44 90z" fill="#fffaf0"/><path d="M46 8Q104 46 84 88L70 89Q84 50 46 8z" fill="#ecd9b8"/><path d="M46 4 42 94" stroke="#6b3b1f" stroke-width="4" stroke-linecap="round"/><path d="M4 92h96l-8 12H14z" fill="#d2371f"/><path d="M4 92h96l-3 5H8z" fill="#ff8468"/><circle cx="26" cy="72" r="6" fill="#6b3b1f"/><path d="M19 92q0-14 7-14t8 14z" fill="#ffc53d"/></svg></div>
+<div class="wrap"><div class="row sp" style="align-items:flex-start"><div><p id="data" style="font-weight:600"></p><h1 id="oi">Minha vida</h1></div>
+<button id="gear" data-a="ajustes" aria-label="Ajustes"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div></div>
+<p id="prog"><span class="wrap" style="display:block"></span></p>
+</header>
+
+<style>
+.pal{background:var(--field);border-radius:16px;padding:14px 16px;margin-top:16px}.pal b{font:600 24px/1.2 "Familjen Grotesk",Figtree,sans-serif}.pal p+p{margin-top:2px}
+.quick{display:flex;gap:8px;margin-top:18px}.quick button{flex:none}
+.it{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}
+.it>.tx{flex:1;text-align:left;padding:10px 0;min-height:56px;overflow-wrap:anywhere}
+.it b{font-weight:600;display:block;line-height:1.35}.it.ok b{text-decoration:line-through;color:var(--soft);font-weight:500}
+.ck{width:44px;margin-left:-9px;flex:none;display:grid;place-items:center}
+.ck i{width:26px;height:26px;border:2.5px solid var(--seaT);border-radius:50%;display:grid;place-items:center}
+.ck[aria-pressed=true] i{background:var(--seaT)}.ck i svg{opacity:0}.ck[aria-pressed=true] i svg{opacity:1}
+.ck.imp i{border-color:var(--coral)}
+.vazio{background:var(--field);border-radius:20px;padding:22px;margin-top:22px}.vazio .sec2{background:var(--bg)}.vazio p{margin:6px 0 14px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:22px;padding:8px 16px;background:var(--field);font-weight:600}.chip[aria-pressed=true]{background:var(--sea);color:#fff}
+.val{font-weight:700;white-space:nowrap;flex:none}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}.duo .big{font-size:23px}
+</style>
+<main>
+<section id="v-hoje">
+<div class="wrap"><form class="quick" id="rapida"><input id="q-hoje" aria-label="Nova tarefa para hoje" placeholder="O que fazer hoje?" autocomplete="off" maxlength="200"><button class="pri">Adicionar</button></form>
+<div class="pal" id="palavra"></div>
+<div id="c-hoje"><p class="soft sec">Abrindo seus dados…</p></div></div>
+</section>
+
+<section id="v-tarefas" hidden>
+<div class="top"><div class="wrap"><h1>Tarefas</h1><p class="soft" id="s-tarefas"></p></div></div>
+<div class="wrap"><div class="chips" style="margin-top:18px" id="f-tarefas"></div><div id="c-tarefas"></div></div>
+</section>
+
+<section id="v-habitos" hidden>
+<style>
+.bar{height:12px;border-radius:6px;background:var(--field);overflow:hidden}.bar i{display:block;height:100%;background:var(--seaT);border-radius:6px}
+.bar.est i{background:var(--coral)}
+.cron{background:var(--field);border-radius:20px;padding:16px;margin-top:18px}.cron .bar,.cron .chip:not([aria-pressed=true]),.cron .sec2{background:var(--bg)}#cr-t{font:600 38px/1 "Familjen Grotesk",Figtree,sans-serif;font-variant-numeric:tabular-nums}#cr-t.fim{color:var(--coral)}#cr-m .chip{padding:8px 12px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:6px}.cal small{font-size:13px;color:var(--soft);padding:4px 0}
+.cal button{padding:0;min-height:44px;display:grid;place-items:center}.cal i{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid transparent;font-weight:600}
+.cal .hj i{border-color:var(--seaT)}.cal [aria-pressed=true] i{background:var(--coral);color:var(--onCoral)}.cal button:disabled{color:var(--soft);opacity:.55;cursor:default}
+.nav{width:44px;font-size:26px;line-height:1}
+.fi{border-bottom:1px solid var(--line)}.fi summary{min-height:60px;padding:10px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}.fi summary::-webkit-details-marker{display:none}.fi summary b{font-size:17px;overflow-wrap:anywhere}.fi summary::after{content:"";width:9px;height:9px;border:solid var(--seaT);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:0 6px 4px;flex:none}.fi[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.fi .it:last-of-type{border:0}.fi .fim{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 18px}
+</style>
+<div class="top"><div class="wrap"><h1>Hábitos</h1><p class="soft" id="s-habitos"></p></div></div>
+<div class="wrap"><div class="chips" style="margin-top:18px" id="f-habitos"></div><div class="cron" id="cron"><div class="row sp"><h2>Cronômetro</h2><p id="cr-t" role="timer" aria-live="off">00:00,0</p></div><div class="bar" id="cr-b" hidden style="margin-top:8px"><i></i></div>
+<div class="chips" id="cr-m" style="margin-top:12px" role="group" aria-label="Tipo de contagem"></div>
+<div class="row" style="margin-top:12px"><button class="pri" id="cr-i" data-a="crVai" style="flex:1">Iniciar</button><button class="sec2" data-a="crZera">Zerar</button></div><p class="soft" id="cr-s" role="status"></p></div>
+<div id="c-habitos"></div></div>
+</section>
+
+<section id="v-dinheiro" hidden>
+<style>
+.big.sal{font-size:42px;margin-top:2px}.top .bar{background:#ffffff33;margin-top:12px}.top .bar i{background:var(--sun)}
+.evo{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;text-align:center}.evo .col{height:150px;position:relative;border-bottom:2px solid var(--line)}
+.evo .col i{position:absolute;bottom:0;left:14%;right:14%;border-radius:8px 8px 0 0;background:var(--seaT);opacity:.55}.evo .at .col i{opacity:1}.evo .pv .col i{opacity:1;background:var(--field);border:2px dashed var(--seaT);border-bottom:0}
+.evo .col u{position:absolute;left:5%;right:5%;height:3px;border-radius:2px;background:var(--coral)}.evo b{display:block;margin-top:6px;font-size:15px}.evo .soft{display:block}.evo .at .soft{color:var(--ink);font-weight:600}
+.al{background:var(--sun)!important;color:#3a2600}.fat{background:var(--field);border-radius:12px;padding:12px 14px;font-size:15px}.lk{display:grid;place-items:center;text-decoration:none;min-height:44px;color:inherit}.pri.lk{color:var(--onCoral);flex:none}.mus{color:inherit;text-decoration:none;display:block}.reen{color:var(--seaT);font-weight:600;display:grid;place-items:center;min-height:44px;flex:none}.dg{display:grid;grid-template-columns:76px 1fr 96px;gap:10px;align-items:center;padding:7px 0}.dg .val{text-align:right}
+</style>
+<div class="top"><div class="wrap"><h1>Dinheiro</h1><p class="soft" style="margin-top:14px" id="g-rot"></p><p class="big sal" id="g-hoje"></p><div class="duo" id="duo"></div></div></div>
+<div class="wrap"><form id="lanca" class="sec"><label for="q-lanca"><h2>Lançar no Meu Caixa</h2></label><div class="quick" style="margin-top:10px"><input id="q-lanca" placeholder="mercado 120 nubank" autocomplete="off" maxlength="200"><a class="pri lk" id="b-lanca" href="https://thiagonascimento-cloud.github.io/meu-caixa/" target="_blank" rel="noopener">Lançar</a></div><button type="button" class="sec2" style="width:100%;margin-top:10px" data-a="novo" data-k="gasto">Preencher formulário completo</button><p class="soft" id="p-lanca" style="margin-top:8px" role="status"></p></form></div>
+<div class="wrap" id="c-dinheiro"></div>
+</section>
+
+<section id="v-saude" hidden>
+<style>
+.pt{border-bottom:1px solid var(--line);padding:16px 0}.pt h3{font-size:18px}.pt .vv{color:var(--coral);font-weight:700;margin:4px 0 6px}.pt .pq{background:var(--field);border-radius:12px;padding:10px 14px;margin-top:10px;font-size:15px}
+.ex{padding:12px 0;border-top:1px solid var(--line)}
+.cmp{margin-top:8px}.cmp>div{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1.1fr);gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center;overflow-wrap:anywhere;font-size:15px;line-height:1.35}.cmp>div>:last-child{color:var(--soft)}.cmp b{font-size:16px}
+</style>
+<div class="top"><div class="wrap"><h1>Saúde</h1><p class="soft" id="s-saude"></p><div class="duo" id="duo-s"></div></div></div>
+<div class="wrap" id="c-saude"></div>
+</section>
+
+<section id="v-notas" hidden>
+<style>.nt{display:block;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.nt b{font-size:17px}.nt p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}</style>
+<div class="top"><div class="wrap"><h1>Notas e diário</h1><p class="soft" id="s-notas"></p></div></div>
+<div class="wrap"><input id="busca" type="search" aria-label="Buscar nas notas" placeholder="Buscar" style="margin-top:18px"><div class="chips" style="margin-top:12px" id="f-notas"></div><div id="c-notas"></div></div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;inset:auto 0 0;background:var(--sea);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav div{max-width:560px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr)}
+nav button{color:#d5efee;font-size:13px;font-weight:600;display:grid;justify-items:center;gap:2px;padding:9px 0 8px;min-height:62px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current]{color:var(--sun)}
+#mais{position:fixed;right:max(18px,calc(50vw - 362px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:60px;height:60px;border-radius:50%;padding:0;display:grid;place-items:center;z-index:5;box-shadow:0 6px 18px #0005}
+#toast{position:fixed;left:18px;right:92px;max-width:420px;bottom:calc(82px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 8px 4px 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:6}
+#toast button{color:inherit;font-weight:700;text-decoration:underline;padding:0 8px;flex:none}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92dvh;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;overflow-y:auto}
+#pop{margin:auto;width:min(340px,calc(100% - 36px));border-radius:24px;text-align:center}#pop h2{font-size:28px}
+dialog::backdrop{background:#02191ca8}
+dialog form{padding:20px 18px 26px;display:grid;gap:14px}
+dialog label{display:grid;gap:5px;font-weight:600;font-size:14px}dialog label>*{font-weight:400;font-size:16px}
+dialog label.cx{display:flex;align-items:center;gap:12px;min-height:44px;font-size:16px}.cx input{width:24px;height:24px;accent-color:var(--sea);flex:none}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:600;font-size:14px;padding:0 0 6px}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dias .chip{padding:0}
+</style>
+<button id="mais" class="pri" data-a="mais" aria-label="Adicionar"><svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button>
+<nav aria-label="Seções"><div>
+<button data-a="tab" data-v="hoje"><svg viewBox="0 0 24 24"><path d="M12 3v13M12 3q9 6 6 13h-6M3 19h18l-2 2H5z"/></svg>Hoje</button>
+<button data-a="tab" data-v="notas"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM10 11h5M10 15h5"/></svg>Notas</button>
+<button data-a="tab" data-v="habitos"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M20 3v4h-4M12 8v4l3 2"/></svg>Hábitos</button>
+<button data-a="tab" data-v="dinheiro"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15 15h2"/></svg>Dinheiro</button>
+<button data-a="tab" data-v="saude"><svg viewBox="0 0 24 24"><path d="M12 20s-8-4.800-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.200 12 20 12 20zM8 12h2l1.500-2.500 1.500 4.500 1-2h2"/></svg>Saúde</button>
+<button data-a="tab" data-v="tarefas"><svg viewBox="0 0 24 24"><path d="m3 6 2 2 3-4M3 17l2 2 3-4M12 6h9M12 17h9"/></svg>Tarefas</button>
+</div></nav>
+<div id="toast" role="status" hidden></div>
+<dialog id="pop" aria-labelledby="pop-t"><form method="dialog"><h2 id="pop-t"></h2><p id="pop-x"></p><button type="button" class="pri" id="pop-s" data-a="popSim"></button><button type="button" class="sec2" data-a="popDepois">Lembrar em 10 minutos</button><button type="button" class="reen" data-a="popParar">Parar por hoje</button></form></dialog>
+<dialog id="folha" aria-label="Formulário"></dialog>
+
+<script>
+{
+/* dados: ficam só neste aparelho (IndexedDB) */
+const COLS=['tarefas','habitos','metas','dinheiro','notas','config','treinos','treinou','lancos','caixa','musicas','exames','remedios','indica','rotina','palavras'];
+const S={};COLS.forEach(c=>S[c]=null);
+const U={tab:'hoje',ft:'abertas',fn:'todas',hb:'treino',mt:null,sheet:null};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const hoje=()=>iso(new Date());
+const dt=s=>{const[a,m,d]=String(s).split('-').map(Number);return new Date(a,m-1,d,12)};
+const mais=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const maisMes=(s,n,dia)=>{const d=dt(s),b=new Date(d.getFullYear(),d.getMonth()+n,1,12),u=new Date(b.getFullYear(),b.getMonth()+1,0).getDate();b.setDate(Math.min(dia||d.getDate(),u));return iso(b)};
+const maiusc=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=n=>Number(n||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const quando=s=>{if(!s)return'';const h=hoje();if(s===h)return'Hoje';if(s===mais(h,1))return'Amanhã';if(s===mais(h,-1))return'Ontem';const d=dt(s);return maiusc(d.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()&&{year:'numeric'})}))};
+/* aceita 1.234,56 · 1234.56 · 1.234 · 50 */
+const lerNum=s=>{s=String(s).replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return s===''?NaN:Number(s)};
+const L=c=>S[c]||[];
+const acha=(c,id)=>L(c).find(x=>x.id===id);
+const AREAS=['Casa','Família','Saúde','Trabalho','Estudos','Outros'];
+const HUM=['Péssimo','Ruim','Normal','Bom','Ótimo'];
+const DS=['D','S','T','Q','Q','S','S'],DN=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const CK='<i><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--bg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4 4 6-8"/></svg></i>';
+
+/* palavra do dia: a lista anda uma por dia; ao acrescentar, ponha as novas no fim */
+const PAL=`aperreio|substantivo|preocupação, aflição ou incômodo
+loquaz|adjetivo|que fala muito e com facilidade
+inócuo|adjetivo|que não faz mal nem produz efeito
+frugal|adjetivo|simples e sem excessos, sobretudo na comida ou nos gastos
+incólume|adjetivo|ileso, sem nenhum dano
+gaiato|adjetivo|brincalhão, que gosta de fazer graça
+titubear|verbo|hesitar, ficar em dúvida ao falar ou agir
+corroborar|verbo|confirmar ou reforçar com novas provas
+quilombo|substantivo|comunidade formada por africanos escravizados que fugiram e seus descendentes
+vislumbrar|verbo|ver ou perceber de modo ainda incompleto
+candura|substantivo|pureza e inocência no jeito de ser
+tapera|substantivo|casa ou povoado abandonado, em ruínas
+intrépido|adjetivo|que enfrenta o perigo sem hesitar
+catapora|substantivo|nome popular da varicela; do tupi, fogo que salta
+indelével|adjetivo|que não se apaga
+arapuca|substantivo|armadilha para pegar aves; também cilada ou golpe
+ínfimo|adjetivo|muito pequeno, mínimo
+perene|adjetivo|que dura para sempre ou por muito tempo
+aprazível|adjetivo|agradável, que dá prazer de estar ou de ver
+melífluo|adjetivo|doce e suave como o mel, sobretudo a voz
+alumiar|verbo|dar luz a, clarear
+esmorecer|verbo|perder o ânimo ou a força
+exímio|adjetivo|excelente no que faz
+samburá|substantivo|cesto de cipó usado por pescadores
+ternura|substantivo|afeto delicado e carinhoso
+alvissareiro|adjetivo|que traz ou anuncia boas notícias
+saudade|substantivo|sentimento pela falta de alguém, de um lugar ou de um tempo
+nhenhenhém|substantivo|conversa repetitiva ou reclamação sem fim
+lacônico|adjetivo|que usa poucas palavras
+deleite|substantivo|prazer intenso e suave
+exequível|adjetivo|que pode ser feito, realizável
+parcimônia|substantivo|economia e moderação no uso das coisas
+oxente|interjeição|expressão nordestina de surpresa ou estranhamento
+cafuné|substantivo|carinho feito com os dedos nos cabelos de alguém
+pernóstico|adjetivo|pretensioso, que usa palavras difíceis para se exibir
+sensato|adjetivo|que age com bom senso e prudência
+onírico|adjetivo|relacionado aos sonhos ou parecido com um sonho
+paradigma|substantivo|modelo ou padrão que orienta o modo de pensar
+fuxico|substantivo|fofoca; também retalho de pano franzido usado em artesanato
+quengo|substantivo|no Nordeste, cabeça; também a metade da casca do coco
+ócio|substantivo|tempo de descanso, sem obrigação
+obstinado|adjetivo|que não desiste do que quer, persistente
+comedido|adjetivo|moderado, que evita exageros
+sucinto|adjetivo|dito em poucas palavras, resumido
+alento|substantivo|ânimo, conforto que dá força para seguir
+arretado|adjetivo|no Nordeste, muito bom ou admirável; também pode ser zangado
+desvelo|substantivo|cuidado cheio de dedicação
+capivara|substantivo|maior roedor do mundo; do tupi, comedor de capim
+anseio|substantivo|desejo forte de alcançar algo
+clarividência|substantivo|capacidade de enxergar ou prever as coisas com clareza
+tocaia|substantivo|emboscada, espera escondida por alguém
+arrebol|substantivo|cor avermelhada do céu ao nascer ou ao pôr do sol
+esmero|substantivo|cuidado extremo para fazer algo bem feito
+mitigar|verbo|tornar mais leve, diminuir a dor ou o efeito
+tênue|adjetivo|fino, fraco, quase imperceptível
+avexado|adjetivo|no Nordeste, apressado ou aflito
+moleque|substantivo|menino, garoto travesso; do quimbundo
+zelo|substantivo|cuidado e dedicação com alguém ou com algo
+insólito|adjetivo|incomum, fora do habitual
+mainha|substantivo|forma carinhosa de chamar a mãe no Nordeste
+idiossincrasia|substantivo|jeito próprio de sentir ou reagir de cada pessoa
+dengo|substantivo|carinho, manha ou jeito meigo de pedir atenção
+diligente|adjetivo|que trabalha com cuidado, zelo e rapidez
+ipê|substantivo|árvore brasileira conhecida pelas flores amarelas, roxas ou brancas
+apreço|substantivo|consideração e estima por alguém ou por algo
+pindaíba|substantivo|falta de dinheiro, como em estar na pindaíba
+prolixo|adjetivo|que fala ou escreve demais para dizer pouco
+impávido|adjetivo|que não sente medo, corajoso
+procrastinar|verbo|deixar para depois o que poderia ser feito agora
+leniente|adjetivo|tolerante, pouco rigoroso
+laborioso|adjetivo|que trabalha muito ou que dá muito trabalho
+macaxeira|substantivo|nome da mandioca mansa no Norte e no Nordeste
+volúvel|adjetivo|que muda de opinião ou de sentimento com facilidade
+caçula|substantivo|filho mais novo; palavra de origem africana
+assertivo|adjetivo|que diz o que pensa com clareza, firmeza e respeito
+jocoso|adjetivo|engraçado, que faz rir
+astuto|adjetivo|hábil em perceber vantagens e evitar enganos
+sabiá|substantivo|pássaro de canto melodioso, símbolo do Brasil
+resplandecer|verbo|brilhar com intensidade
+discrepância|substantivo|diferença entre coisas que deveriam combinar
+concatenar|verbo|ligar ideias ou fatos em sequência lógica
+brocado|adjetivo|em partes do Nordeste, com muita fome
+fleuma|substantivo|calma e controle diante de situações difíceis
+primazia|substantivo|primeiro lugar, prioridade
+recôndito|adjetivo|escondido, muito íntimo
+serendipidade|substantivo|descoberta feliz feita por acaso
+retumbante|adjetivo|que ecoa forte; também muito marcante
+vicissitude|substantivo|mudança ou contratempo que a vida traz
+quitanda|substantivo|pequeno comércio de frutas e verduras; do quimbundo
+ufanismo|substantivo|orgulho exagerado do próprio país
+garbo|substantivo|elegância no porte e nos modos
+magnânimo|adjetivo|generoso, de grandeza de espírito
+plenitude|substantivo|estado do que está completo, cheio
+idílico|adjetivo|sereno e belo como em um sonho, geralmente sobre um lugar
+cabra|substantivo|no Nordeste, homem, sujeito
+inexorável|adjetivo|que não se consegue evitar nem deter
+regozijo|substantivo|alegria intensa, contentamento
+piracema|substantivo|subida dos peixes rio acima para a desova
+soturno|adjetivo|sombrio, triste, que inspira melancolia
+quietude|substantivo|estado de calma e silêncio
+eloquente|adjetivo|que fala bem e convence
+utopia|substantivo|sociedade ou situação ideal, difícil de alcançar
+serenata|substantivo|música tocada à noite em homenagem a alguém
+igarapé|substantivo|riacho estreito da Amazônia; do tupi, caminho de canoa
+lépido|adjetivo|ágil, ligeiro e alegre
+enaltecer|verbo|elogiar muito, destacar as qualidades
+efêmero|adjetivo|que dura pouco, passageiro
+pujança|substantivo|grande força, vigor
+resiliência|substantivo|capacidade de se recuperar depois de uma dificuldade
+muvuca|substantivo|aglomeração animada e barulhenta
+profícuo|adjetivo|que dá bons resultados, proveitoso
+epifania|substantivo|compreensão súbita de algo importante
+relento|substantivo|umidade da noite; ao relento é ao ar livre, sem abrigo
+equânime|adjetivo|justo, imparcial e de ânimo sereno
+propício|adjetivo|favorável, que chega na hora certa
+fortuito|adjetivo|que acontece por acaso
+munganga|substantivo|careta ou gesto engraçado
+inefável|adjetivo|que não se consegue descrever com palavras
+engendrar|verbo|criar, inventar ou dar origem a algo
+panaceia|substantivo|suposto remédio para todos os males
+perspicaz|adjetivo|que percebe rápido o que outros não notam
+taciturno|adjetivo|calado, de poucas palavras e humor fechado
+empatia|substantivo|capacidade de se colocar no lugar do outro
+benevolente|adjetivo|que quer o bem dos outros, bondoso
+jerimum|substantivo|nome da abóbora no Norte e no Nordeste
+ubíquo|adjetivo|que está em toda parte ao mesmo tempo
+jangada|substantivo|embarcação simples de madeira e vela, típica do litoral nordestino
+pragmático|adjetivo|prático, voltado para o que funciona
+mangar|verbo|no Nordeste, zombar ou rir de alguém
+sagaz|adjetivo|esperto, de raciocínio rápido e fino
+maré|substantivo|subida e descida do nível do mar pela atração da Lua e do Sol
+suscetível|adjetivo|que pode sofrer algo ou que se ofende com facilidade
+altruísmo|substantivo|preocupação com o bem dos outros acima do próprio interesse
+júbilo|substantivo|alegria muito grande
+peleja|substantivo|luta, disputa ou trabalho difícil
+xodó|substantivo|pessoa ou coisa por quem se tem carinho especial
+quimera|substantivo|sonho ou fantasia difícil de realizar
+nuance|substantivo|diferença sutil entre coisas parecidas
+mutirão|substantivo|trabalho em grupo e de graça para ajudar alguém ou a comunidade
+hiato|substantivo|intervalo; na gramática, vogais vizinhas em sílabas separadas
+calango|substantivo|pequeno lagarto comum no Nordeste
+imprescindível|adjetivo|indispensável, que não pode faltar
+restinga|substantivo|vegetação e faixa de areia perto do mar
+rapadura|substantivo|doce de caldo de cana em forma de tijolo
+marasmo|substantivo|falta de ânimo ou de novidade
+dúbio|adjetivo|duvidoso, incerto
+enlevo|substantivo|encanto que prende a atenção, êxtase
+sacolejo|substantivo|balanço, sacudida repetida
+dissipar|verbo|fazer desaparecer, espalhar
+infundado|adjetivo|sem base ou motivo real
+pacato|adjetivo|calmo, tranquilo
+penumbra|substantivo|meia-luz, quase sombra
+devaneio|substantivo|sonho acordado, pensamento solto
+faceiro|adjetivo|alegre, vaidoso e contente consigo
+zanzar|verbo|andar sem rumo de um lado para outro
+sereno|adjetivo|calmo; como substantivo, a umidade da noite
+fulgor|substantivo|brilho intenso
+quilate|substantivo|medida de pureza do ouro; também qualidade
+debalde|advérbio|em vão, sem resultado
+singelo|adjetivo|simples e delicado
+empáfia|substantivo|orgulho excessivo, arrogância
+módico|adjetivo|pequeno, moderado, sobretudo no preço
+condescendente|adjetivo|que cede à vontade alheia; também com ar superior
+ímpeto|substantivo|impulso forte e repentino
+holístico|adjetivo|que considera o todo, não só as partes
+encafifado|adjetivo|intrigado, com algo que não sai da cabeça
+carisma|substantivo|encanto natural que atrai as pessoas
+moroso|adjetivo|lento, demorado
+palatável|adjetivo|agradável ao gosto; aceitável
+chamego|substantivo|carinho íntimo, apego
+clamor|substantivo|grito ou pedido coletivo e forte
+frevo|substantivo|música e dança acelerada nascida no carnaval do Recife
+hesitar|verbo|demorar a decidir por dúvida
+frenesi|substantivo|agitação intensa, entusiasmo descontrolado
+sublime|adjetivo|de beleza ou grandeza extraordinária
+inusitado|adjetivo|fora do comum, inesperado
+árduo|adjetivo|difícil, que exige muito esforço
+deslumbre|substantivo|encantamento diante de algo belo
+bravata|substantivo|ameaça ou valentia só de palavras
+brejo|substantivo|terreno alagado, pântano
+embevecido|adjetivo|encantado, em estado de admiração
+esquivo|adjetivo|que evita contato, arisco
+cochichar|verbo|falar bem baixo, em segredo
+denodo|substantivo|coragem e empenho
+cerne|substantivo|parte central, essência de algo
+munguzá|substantivo|comida de milho branco cozido com leite e coco
+zabumba|substantivo|tambor grande usado no forró
+benesse|substantivo|vantagem ou benefício recebido
+avassalador|adjetivo|que domina ou arrasta com grande força
+ciranda|substantivo|dança de roda, tradicional em Pernambuco
+alvoroço|substantivo|agitação, animação barulhenta
+airoso|adjetivo|elegante, de boa aparência
+coeso|adjetivo|bem unido, com partes que combinam
+bucólico|adjetivo|ligado à vida simples do campo
+macambúzio|adjetivo|triste e calado
+penhor|substantivo|garantia, prova
+xaxado|substantivo|dança do sertão, associada aos cangaceiros
+ditoso|adjetivo|feliz, afortunado
+banzo|substantivo|tristeza profunda pela terra natal, ligada aos africanos escravizados
+cativante|adjetivo|que conquista a simpatia ou a atenção
+candeeiro|substantivo|luminária a óleo ou querosene
+palpável|adjetivo|que se pode tocar; evidente
+dirimir|verbo|resolver, acabar com uma dúvida ou conflito
+flagrante|adjetivo|evidente, visto no momento em que acontece
+incauto|adjetivo|que não toma cuidado, ingênuo
+audaz|adjetivo|ousado, corajoso
+memorável|adjetivo|digno de ser lembrado
+límpido|adjetivo|claro, transparente
+fugaz|adjetivo|que passa muito depressa
+legado|substantivo|o que se deixa para quem vem depois
+afinco|substantivo|dedicação firme e constante
+lealdade|substantivo|fidelidade a pessoas ou princípios
+resignado|adjetivo|que aceita sem revolta o que não pode mudar
+destemido|adjetivo|que não tem medo
+íngreme|adjetivo|muito inclinado, difícil de subir
+ímpar|adjetivo|único, sem igual
+compaixão|substantivo|sentir a dor do outro e querer ajudar
+apático|adjetivo|sem interesse ou reação
+solícito|adjetivo|pronto para ajudar
+etéreo|adjetivo|delicado, leve, quase irreal
+visceral|adjetivo|profundo, que vem de dentro
+genuíno|adjetivo|verdadeiro, autêntico
+barganha|substantivo|negociação, troca vantajosa
+antagônico|adjetivo|oposto, contrário
+meticuloso|adjetivo|muito cuidadoso com os detalhes
+folguedo|substantivo|festa ou brincadeira popular
+ermo|adjetivo|deserto, afastado de tudo
+óbice|substantivo|obstáculo, impedimento
+perseverar|verbo|continuar firme apesar das dificuldades
+pleitear|verbo|pedir ou disputar um direito
+ostracismo|substantivo|afastamento ou esquecimento de alguém
+primoroso|adjetivo|feito com perfeição e delicadeza
+matreiro|adjetivo|esperto, cheio de manha
+torpor|substantivo|moleza, falta de energia
+eclético|adjetivo|que reúne gostos ou estilos variados
+sossego|substantivo|calma, ausência de agitação
+contumaz|adjetivo|que insiste em repetir um erro ou hábito
+exaurir|verbo|gastar até o fim, esgotar
+atônito|adjetivo|muito espantado, sem reação
+crível|adjetivo|em que se pode acreditar
+lume|substantivo|fogo, luz, brilho
+ileso|adjetivo|sem ferimento ou dano
+alforria|substantivo|liberdade concedida a uma pessoa escravizada
+usufruir|verbo|aproveitar, desfrutar de algo
+prenúncio|substantivo|sinal do que está por vir
+cacimba|substantivo|poço cavado para tirar água do solo
+balela|substantivo|notícia falsa, conversa sem fundamento
+esguio|adjetivo|alto e fino
+bonança|substantivo|tempo calmo depois da tempestade
+cordel|substantivo|poesia popular nordestina impressa em folhetos
+gracejo|substantivo|brincadeira, piada leve
+obsoleto|adjetivo|ultrapassado, fora de uso
+gume|substantivo|lado afiado de uma lâmina
+casmurro|adjetivo|calado, teimoso e fechado em si mesmo
+lúgubre|adjetivo|triste, sombrio, ligado à morte
+prudente|adjetivo|que pensa antes de agir
+afago|substantivo|carinho, gesto de ternura
+altivo|adjetivo|orgulhoso, que mantém a cabeça erguida
+maracatu|substantivo|ritmo e cortejo pernambucano de origem africana
+cumbuca|substantivo|vasilha feita de cabaça ou de barro
+orvalho|substantivo|gotas de água que se formam à noite sobre as plantas
+estupefato|adjetivo|espantado a ponto de ficar sem palavras
+ranzinza|adjetivo|mal-humorado, que reclama de tudo
+sertão|substantivo|região seca do interior nordestino
+arrefecer|verbo|esfriar, perder a intensidade
+iminente|adjetivo|que está prestes a acontecer
+facécia|substantivo|gracejo, dito engraçado
+sinhá|substantivo|tratamento antigo dado à senhora da casa
+instigante|adjetivo|que desperta curiosidade
+nefasto|adjetivo|que traz desgraça ou prejuízo
+quinhão|substantivo|parte que cabe a cada um
+probo|adjetivo|honesto, de caráter correto
+tagarela|adjetivo|que fala sem parar
+aspereza|substantivo|qualidade do que é áspero; também grosseria
+lúdico|adjetivo|ligado a jogos e brincadeiras
+jeitinho|substantivo|forma criativa ou informal de resolver um problema
+auspicioso|adjetivo|que promete bons resultados
+honraria|substantivo|homenagem, distinção
+verossímil|adjetivo|que parece verdadeiro
+sobriedade|substantivo|moderação, simplicidade
+safo|adjetivo|esperto, que se vira bem
+brio|substantivo|sentimento de dignidade e honra
+fortaleza|substantivo|força moral; também construção para defesa
+vigília|substantivo|estado de quem está acordado, sobretudo à noite
+presságio|substantivo|sinal que parece anunciar o futuro
+acalanto|substantivo|canção suave para fazer dormir
+ardil|substantivo|truque esperto para enganar
+chafurdar|verbo|revirar-se na lama; afundar-se em algo ruim
+austero|adjetivo|sério, rigoroso e sem luxo
+assíduo|adjetivo|que comparece ou se dedica com regularidade
+mormaço|substantivo|calor abafado, com sol encoberto
+prosaico|adjetivo|comum, sem nada de especial
+deferência|substantivo|respeito demonstrado a alguém
+cortês|adjetivo|educado, gentil
+aprumo|substantivo|postura correta e elegante
+deleitar|verbo|causar ou sentir grande prazer
+colossal|adjetivo|enorme, gigantesco
+patuá|substantivo|amuleto que se leva junto ao corpo
+mandacaru|substantivo|cacto do sertão que floresce perto da chuva
+anfitrião|substantivo|pessoa que recebe convidados
+esplêndido|adjetivo|magnífico, muito bonito
+renhido|adjetivo|disputado com intensidade
+elucidar|verbo|explicar, tornar claro
+ferrenho|adjetivo|firme, que não cede
+alvorada|substantivo|primeira claridade da manhã
+candente|adjetivo|em brasa; também muito intenso
+carcará|substantivo|ave de rapina comum no sertão e no cerrado
+abnegado|adjetivo|que abre mão dos próprios interesses pelos outros
+açude|substantivo|represa construída para guardar água, comum no sertão
+mangaba|substantivo|fruta de sabor doce, comum no litoral nordestino
+embiocar|verbo|no Nordeste, entrar ou se esconder em algum lugar
+conjectura|substantivo|suposição sem prova, hipótese
+malemolência|substantivo|jeito solto e gingado de se mover
+enigma|substantivo|mistério difícil de decifrar
+arroubo|substantivo|momento de entusiasmo ou emoção intensa
+imaculado|adjetivo|sem mancha, puro
+amiúde|advérbio|com frequência, muitas vezes
+pitoresco|adjetivo|curioso e bonito, digno de um quadro
+condizente|adjetivo|que combina, adequado
+tertúlia|substantivo|reunião de amigos para conversar
+cauto|adjetivo|cuidadoso, prudente
+crepúsculo|substantivo|claridade fraca após o pôr do sol ou antes de ele nascer
+circunspecto|adjetivo|sério, que age com cautela
+matuto|substantivo|pessoa do interior, de modos simples
+notório|adjetivo|conhecido por todos, evidente
+idôneo|adjetivo|honesto e adequado para uma função
+enxerido|adjetivo|intrometido, que se mete onde não foi chamado
+conciso|adjetivo|breve e claro
+vereda|substantivo|caminho estreito, trilha
+faísca|substantivo|pequena centelha que salta do fogo ou da eletricidade
+apogeu|substantivo|ponto mais alto, auge
+lisonjeiro|adjetivo|que elogia ou agrada a vaidade
+abrandar|verbo|tornar mais suave ou menos intenso
+frívolo|adjetivo|sem importância, superficial
+consternado|adjetivo|muito triste e abalado
+lascado|adjetivo|rachado; no Nordeste, em situação ruim
+célere|adjetivo|rápido, veloz
+garoa|substantivo|chuva fina e contínua
+cadência|substantivo|ritmo regular de sons ou movimentos
+indulgente|adjetivo|que perdoa com facilidade
+êxodo|substantivo|saída de muitas pessoas de um lugar
+dádiva|substantivo|presente, algo dado de graça
+fecundo|adjetivo|fértil, que produz muito
+vindouro|adjetivo|que está por vir, futuro
+aguerrido|adjetivo|valente, preparado para lutar
+inerte|adjetivo|sem movimento ou reação
+cético|adjetivo|que duvida e pede provas
+umbu|substantivo|fruta azedinha do sertão, usada na umbuzada
+alarido|substantivo|gritaria, barulho de muitas vozes
+amálgama|substantivo|mistura de elementos diferentes que formam um todo
+ambíguo|adjetivo|que pode ser entendido de mais de um modo
+gratidão|substantivo|reconhecimento por um bem recebido
+acolher|verbo|receber alguém com cuidado e atenção
+irrisório|adjetivo|tão pequeno que chega a ser ridículo
+baluarte|substantivo|sustentáculo, defesa firme de algo
+levado|adjetivo|travesso, que faz bagunça
+sutileza|substantivo|delicadeza quase imperceptível
+nostalgia|substantivo|saudade doce e triste do passado
+lidar|verbo|trabalhar com algo, enfrentar uma situação
+viço|substantivo|frescor e força, como o de uma planta saudável
+enfadonho|adjetivo|que causa tédio, cansativo
+inerente|adjetivo|que faz parte da natureza de algo
+alegoria|substantivo|representação de uma ideia por meio de imagens
+lampejo|substantivo|brilho rápido; também ideia repentina
+mangue|substantivo|vegetação de áreas onde o rio encontra o mar
+ponderar|verbo|pensar com cuidado antes de decidir
+harmonia|substantivo|combinação equilibrada entre as partes
+aquiescer|verbo|concordar, consentir
+azáfama|substantivo|correria, grande atividade
+copioso|adjetivo|em grande quantidade, abundante
+façanha|substantivo|feito difícil e admirável
+arauto|substantivo|mensageiro, aquele que anuncia algo
+trivial|adjetivo|comum, simples, sabido por todos
+petulante|adjetivo|atrevido, insolente
+íntegro|adjetivo|honesto; também inteiro
+labuta|substantivo|trabalho duro do dia a dia
+fidedigno|adjetivo|digno de confiança, verdadeiro
+gambiarra|substantivo|solução improvisada
+plácido|adjetivo|sereno, tranquilo
+burburinho|substantivo|som confuso de muitas pessoas falando
+cabal|adjetivo|completo, que não deixa dúvida
+incitar|verbo|estimular alguém a fazer algo
+rebento|substantivo|broto de planta; também filho
+galhofa|substantivo|brincadeira, zombaria alegre
+zoada|substantivo|barulho, confusão de sons
+felicitar|verbo|dar parabéns
+peculiar|adjetivo|próprio de alguém ou de algo, diferente
+tenaz|adjetivo|persistente, que não larga
+redenção|substantivo|libertação, salvação
+ilustre|adjetivo|famoso por suas qualidades
+requinte|substantivo|refinamento, capricho extremo
+fagueiro|adjetivo|agradável, carinhoso`.split('\n').map(l=>l.split('|'));
+const palTodas=()=>[...PAL,...L('palavras').map(x=>[x.t,x.classe,x.sig,x.id])];
+const palHoje=()=>{const P=palTodas();return P[Math.max(0,Math.round((dt(hoje())-dt('2026-12-30'))/864e5))%P.length]};
+
+let db=null,raiz='',baixar=null;
+const pronto=()=>!!db&&COLS.every(c=>S[c]);
+const col=c=>db.collection(raiz+c);
+const novoId=c=>col(c).doc().id;
+const fila={};
+function grava(c,id,op,dados){
+  const k=c+'/'+id,ref=col(c).doc(id);
+  const vai=async()=>{const f=()=>op==='del'?ref.delete():op==='upd'?ref.update(dados):ref.set(dados);
+    try{await f()}catch(e){if(e?.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,400+Math.random()*600));await f()}};
+  const pr=(fila[k]||Promise.resolve()).catch(()=>{}).then(vai);fila[k]=pr;return pr;
+}
+const msgErro=e=>e?.code==='quota_exceeded'?'O espaço do app encheu. Apague itens antigos para salvar.':'Não salvou. Confira a internet e tente de novo.';
+const tenta=async p=>{try{await p;return true}catch(e){toast(msgErro(e));return false}};
+const limpo=x=>{const{id,...d}=x;return JSON.parse(JSON.stringify(d))};
+
+let tt=0,desf=null;
+function toast(m,f){const t=$('toast');desf=f||null;t.innerHTML='<span>'+esc(m)+'</span>'+(f?'<button data-a="desfazer">Desfazer</button>':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,f?7000:4000)}
+const aviso=m=>{$('aviso').textContent=m||'';$('aviso').hidden=!m};
+
+/* ---------- REGRAS ---------- */
+const ordT=(a,b)=>(a.data||'9').localeCompare(b.data||'9')||(b.imp?1:0)-(a.imp?1:0)||(a.hora||'99').localeCompare(b.hora||'99')||(a.criado||0)-(b.criado||0);
+async function marcaT(t){
+  const h=hoje();
+  if(t.feita){const px=t.prox&&acha('tarefas',t.prox);if(px&&!px.feita)await tenta(grava('tarefas',px.id,'del'));return tenta(grava('tarefas',t.id,'upd',{feita:false,feitaEm:'',prox:''}))}
+  let prox='';
+  if(t.rep&&t.data){let n=t.data;do n=t.rep==='dia'?mais(n,1):t.rep==='semana'?mais(n,7):maisMes(n,1,t.dia);while(n<=h);
+    const serie=t.serie||t.id;prox=serie+'_'+n;
+    if(!acha('tarefas',prox)&&!await tenta(grava('tarefas',prox,'set',{...limpo(t),data:n,serie,prox:'',feita:false,feitaEm:'',criado:Date.now()})))return}
+  await tenta(grava('tarefas',t.id,'upd',{feita:true,feitaEm:h,prox}));
+}
+async function proxConta(x){ /* conta que repete: ao pagar, cria a do mês seguinte */
+  if(!x.rep||!x.pago)return;const n=maisMes(x.data,1,x.dia),serie=x.serie||x.id,id=serie+'_'+n.slice(0,7);
+  if(!acha('dinheiro',id))await tenta(grava('dinheiro',id,'set',{...limpo(x),data:n,serie,pago:false,criado:Date.now()}));
+}
+const REP={dia:'todo dia',semana:'toda semana',mes:'todo mês'};
+
+/* ---------- TELAS ---------- */
+const linhaT=t=>{const at=!t.feita&&t.data&&t.data<hoje();const inf=[t.data&&`<span class="${at?'late':''}">${esc(quando(t.data))}</span>`,esc(t.hora),esc(t.area),REP[t.rep]].filter(Boolean).join(' · ');
+  return `<div class="it ${t.feita?'ok':''}"><button class="ck ${t.imp?'imp':''}" id="ck-${esc(t.id)}" data-a="tarefa" data-id="${esc(t.id)}" aria-pressed="${!!t.feita}" aria-label="Concluir ${esc(t.t)}">${CK}</button><button class="tx" data-a="abre" data-k="tarefas" data-id="${esc(t.id)}"><b>${esc(t.t)}</b><span class="soft">${t.imp?'Importante'+(inf?' · ':''):''}${inf}</span></button></div>`};
+const linhaC=x=>`<div class="it"><button class="ck" id="pg-${esc(x.id)}" data-a="paga" data-id="${esc(x.id)}" aria-pressed="${!!x.pago}" aria-label="Marcar ${esc(x.t)} como paga">${CK}</button><button class="tx row sp" data-a="abre" data-k="dinheiro" data-id="${esc(x.id)}"><span><b>${esc(x.t)}</b><span class="soft"><span class="${!x.pago&&x.data<hoje()?'late':''}">${esc(quando(x.data))}</span>${x.rep?' · todo mês':''}</span></span><span class="val">${x.cent?brl(x.cent):''}</span></button></div>`;
+const bloco=(t,h)=>h?`<div class="sec"><h2>${t}</h2>${h}</div>`:'';
+const chips=(a,v,l)=>l.map(([k,n])=>`<button class="chip" data-a="${a}" data-v="${k}" aria-pressed="${k===v}">${n}</button>`).join('');
+
+function vHero(){
+  const[pw,pc,ps]=palHoje();$('palavra').innerHTML=`<p class="soft">Palavra do dia</p><p><b>${esc(pw)}</b> <span class="soft">${esc(pc)}</span></p><p>${esc(maiusc(ps))}.</p><button class="reen" style="margin:2px 0 -10px" data-a="dic">Abrir dicionário</button>`;
+  const n=new Date(),h=n.getHours(),c=(L('config').find(x=>x.id==='app')||{});
+  $('hero').className=h<5||h>=18?'noite':h<8?'manha':h<16?'':'tarde';
+  $('data').textContent=maiusc(n.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+  $('oi').textContent=(h<5||h>=18?'Boa noite':h<12?'Bom dia':'Boa tarde')+(c.nome?', '+c.nome:'');
+  const d=hoje(),T=L('tarefas');
+  const ab=T.filter(t=>!t.feita&&t.data&&t.data<=d).length,ok=T.filter(t=>t.feita&&t.feitaEm===d).length;
+  const tot=ab+T.filter(t=>t.feita&&t.feitaEm===d).length,f=tot?ok/tot:0;
+  $('barco').style.left=`calc(18px + (100% - 140px) * ${f.toFixed(3)})`;
+  $('prog').firstChild.textContent=!pronto()?'':!tot?'Mar calmo: nada marcado para hoje':ok===tot?'Tudo feito por hoje. A jangada chegou.':`${ok} de ${tot} ${tot===1?'feita':'feitas'} hoje`;
+}
+function vHoje(){
+  const d=hoje(),T=L('tarefas'),ab=T.filter(t=>!t.feita&&t.data&&t.data<=d).sort(ordT),fe=T.filter(t=>t.feita&&t.feitaEm===d);
+  const ct=L('dinheiro').filter(x=>!x.pago&&x.data<=mais(d,7)).sort((a,b)=>a.data.localeCompare(b.data));
+  if(!COLS.some(c=>!['config','caixa','habitos','metas','exames','remedios','indica','rotina','palavras'].includes(c)&&L(c).length)&&!(renova()?.dias<=30)&&!REM().some(x=>difD(x.prox)<=7))return `<div class="vazio"><h2>Comece por uma coisa só</h2><p>Escreva acima o que precisa fazer hoje, ou escolha por onde começar.</p><div class="chips"><button class="sec2" data-a="irTreino">Marcar treino</button><button class="sec2" data-a="novo" data-k="dinheiro">Lembrar uma conta</button><button class="sec2" data-a="novo" data-k="gasto">Lançar um gasto</button><button class="sec2" data-a="novo" data-k="notas" data-v="diario">Escrever no diário</button></div></div>`;
+  return bloco('Para fazer',ab.map(linhaT).join('')||'<p class="soft">Nenhuma tarefa pendente para hoje.</p>')
+   +(L('treinos').length||L('treinou').length?bloco('Treino',(()=>{const x=acha('treinou',d),u=L('treinou').filter(y=>y.ok&&y.data<d).sort((a,b)=>b.data.localeCompare(a.data))[0];return `<div class="it ${x?.ok?'ok':''}"><button class="ck" id="th" data-a="treinei" aria-pressed="${!!x?.ok}" aria-label="Treinei hoje">${CK}</button><button class="tx" data-a="irTreino"><b>Treinei hoje</b><span class="soft">${x?.ok&&x.fnome?esc(x.fnome):u?'Último: '+esc(u.fnome?u.fnome+', ':'')+esc(quando(u.data).toLowerCase()):'Ver exercícios'}</span></button></div>`})()):'')
+   +(()=>{if(!avisa('meds'))return'';const c=RC(),at=medsH().filter((x,i)=>agM()>=hM(c.meds[i])&&!RD().meds?.[c.meds[i]]);return bloco('Medicação',at.join(''))})()
+   +(avisa('busca')?REM():[]).filter(x=>difD(x.prox)<=7).map(x=>`<button class="fat sec al" style="width:100%;text-align:left" data-a="tab" data-v="saude"><b>Buscar medicação</b><br>${txBus(x)}, ${esc(dt(x.prox).toLocaleDateString('pt-BR',{day:'numeric',month:'long'}))}. Toque para ver.</button>`).join('')
+   +(()=>{const R=renova();return R&&avisa('exame')&&R.dias<=30?`<button class="fat sec al" style="width:100%;text-align:left" data-a="tab" data-v="saude"><b>Hora de renovar seus exames</b><br>${txRen(R.dias)}. Toque para ver o último.</button>`:''})()
+   +bloco('Contas a vencer',ct.map(linhaC).join(''))
+   +vMus()
+   +bloco('Feitas hoje',fe.map(linhaT).join(''));
+}
+function vTarefas(){
+  const d=hoje(),A=L('tarefas').filter(t=>!t.feita).sort(ordT),F=L('tarefas').filter(t=>t.feita).sort((a,b)=>(b.feitaEm||'').localeCompare(a.feitaEm||''));
+  $('s-tarefas').textContent=A.length?`${A.length} ${A.length===1?'pendente':'pendentes'}`:'Nada pendente';
+  $('f-tarefas').innerHTML=chips('ft',U.ft,[['abertas','A fazer'],['feitas','Feitas']]);
+  if(U.ft==='feitas')return F.length?`<div class="sec">${F.slice(0,100).map(linhaT).join('')}</div>${F.length>100?'<p class="soft" style="margin-top:12px">Mostrando as 100 mais recentes.</p>':''}`:'<div class="vazio"><h2>Nada concluído ainda</h2><p>As tarefas que você marcar aparecem aqui.</p></div>';
+  if(!A.length)return'<div class="vazio"><h2>Lista limpa</h2><p>Guarde aqui o que não quer esquecer, com data ou sem.</p><button class="pri" data-a="novo" data-k="tarefas">Nova tarefa</button></div>';
+  const am=mais(d,1),g=(n,f)=>bloco(n,A.filter(f).map(linhaT).join(''));
+  return g('Atrasadas',t=>t.data&&t.data<d)+g('Hoje',t=>t.data===d)+g('Amanhã',t=>t.data===am)+g('Mais adiante',t=>t.data>am)+g('Sem data',t=>!t.data);
+}
+/* treino: texto -> fichas -> exercícios */
+const tiraMarca=l=>l.replace(/^\s*(?:[-*•·–—▪►]+|\d{1,2}\s*[.)º°-](?=\s))\s*/,'').trim();
+const SERIE=/\d\s*(?:x|×|s[ée]ries?|rep|min|seg|kg)/i;
+const exs=c=>String(c||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?\p{L}.*?)[\s:;,|(–—-]+(\d+\s*(?:x|×|s[ée]ries?|rep|min|seg).*)$/iu);return m?{l,n:m[1].trim(),d:m[2].replace(/^([^(]*)\)$/,'$1').trim()}:{l,n:l,d:''}});
+function fichas(txt){
+  const L0=String(txt).replace(/^\uFEFF/,'').split(/\r?\n/).map(l=>l.trim()),R=[];let a=null;
+  L0.forEach((l,i)=>{if(!l||/^[-=_*#\s]+$/.test(l))return;
+    const lim=l.replace(/^#+\s*/,'').replace(/^\*\*(.+?)\*\*:?$/,'$1').replace(/^[=\-\s]+|[=\-\s:]+$/g,''),sr=SERIE.test(l),px=L0[i+1]||'';
+    const cab=!sr&&(/^#/.test(l)||/:$/.test(l)||/^\*\*.+\*\*:?$/.test(l)||/^(treino|ficha|dia)(\s|$)/i.test(lim)||/^(segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(-feira|\b)/i.test(lim)||/^[A-G](\s*[-–:].*)?$/.test(lim)||((i===0||!L0[i-1])&&lim.length<50&&!/\d/.test(l)&&SERIE.test(px)));
+    if(cab){a={t:(/^[A-G]$/.test(lim)?'Treino '+lim:lim).slice(0,80),x:[]};R.push(a)}
+    else{const e=tiraMarca(l);if(!e)return;if(!a){a={t:'Meu treino',x:[]};R.push(a)}a.x.push(e)}});
+  /* título geral sem exercícios (ex.: "TREINO DO THIAGO") não vira ficha */
+  return R.filter(f=>f.x.length);
+}
+const FI=()=>[...L('treinos')].sort((a,b)=>(a.ordem||0)-(b.ordem||0)||(a.criado||0)-(b.criado||0));
+const plT=n=>`${n} ${n===1?'treino':'treinos'}`;
+async function gravaDia(d,o){const x=acha('treinou',d);return tenta(grava('treinou',d,x?'upd':'set',x?o:{data:d,ok:false,ficha:'',fnome:'',obs:'',feitos:[],criado:Date.now(),...o}))}
+const onde=u=>/spotify/.test(u)?'Spotify':/music\.youtube/.test(u)?'YouTube Music':/youtu/.test(u)?'YouTube':/music\.apple/.test(u)?'Apple Music':/deezer/.test(u)?'Deezer':new URL(u).hostname.replace(/^www\./,'');
+const vMus=add=>{const M=[...L('musicas')].filter(x=>/^https:\/\//.test(x.url)).sort((a,b)=>(a.criado||0)-(b.criado||0));if(!M.length&&!add)return'';
+  return `<div class="sec"><div class="row sp"><h2>Playlists</h2>${add?'<button class="sec2" data-a="novo" data-k="musicas">Nova playlist</button>':''}</div>${M.map(x=>`<div class="it"><a class="tx mus" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span class="soft">Abrir no ${esc(onde(x.url))}</span></a>${add?`<button class="reen" data-a="abre" data-k="musicas" data-id="${esc(x.id)}">Editar</button>`:''}</div>`).join('')||'<p class="soft" style="margin-top:8px">No app de música, toque em Compartilhar, copie o link da playlist e cole aqui.</p>'}</div>`};
+/* Calma: uma ideia por vez */
+const CALMA=["Faça um café ou chá e tome sem o celular por perto.", "Olhe o mar, o céu ou a rua por cinco minutos, sem fazer mais nada.", "Tome um banho sem pressa e troque para a roupa mais confortável que tiver.", "Deixe o celular carregando em outro cômodo durante o jantar.", "Ponha uma música que você gosta e ouça até o fim, sem mexer em nada.", "Caminhe um quarteirão sem destino e sem fone.", "Respire fundo três vezes, soltando o ar bem devagar. Só isso já conta.", "Leia duas páginas de um livro. Se quiser parar, pare.", "Deite no chão, estique as pernas e solte os ombros.", "Ligue para alguém de quem você gosta em vez de mandar mensagem.", "Cozinhe algo simples prestando atenção no cheiro.", "Diminua as luzes da casa uma hora antes de dormir.", "Arrume só uma gaveta. Só uma.", "Sente na varanda ou na janela e repare em três sons.", "Anote o que está na cabeça e deixe para amanhã.", "Tire um cochilo curto, se der sono e se der tempo.", "Molhe as plantas, ou fique um pouco perto de uma árvore.", "Desligue as notificações até amanhã de manhã.", "Veja um episódio só, com calma, e apague a tela no fim.", "Não faça nada por dez minutos. Descansar também é fazer algo.", "Lembre de uma coisa boa que aconteceu hoje, mesmo pequena."];
+function vHab(){$('f-habitos').innerHTML=chips('hb',U.hb,[['treino','Treino'],['calma','Calma']]);$('cron').hidden=U.hb!=='treino';return U.hb==='calma'?vCalma():vTreino()}
+
+const FILMES=["Terror|O Iluminado|uma família isolada em um hotel no inverno",
+"Terror|Hereditário|segredos de família viram pesadelo depois de uma morte",
+"Terror|Corra!|um rapaz conhece a família da namorada e algo está errado",
+"Terror|Nós|uma família é atacada por cópias de si mesma",
+"Terror|Invocação do Mal|investigadores do sobrenatural ajudam uma família assombrada",
+"Terror|O Exorcista|uma mãe procura ajuda para a filha possuída",
+"Terror|A Bruxa|uma família isolada na floresta no século 17",
+"Terror|Midsommar: O Mal Não Espera a Noite|um festival sueco com rituais perturbadores à luz do dia",
+"Terror|Um Lugar Silencioso|uma família precisa viver sem fazer barulho",
+"Terror|It: A Coisa|um grupo de amigos enfrenta o palhaço Pennywise",
+"Terror|Pânico|um assassino mascarado que adora filmes de terror",
+"Terror|Halloween: A Noite do Terror|Michael Myers volta à cidade onde nasceu",
+"Terror|O Chamado|uma fita de vídeo que mata em sete dias",
+"Terror|Corrente do Mal|uma maldição que persegue andando, sem parar",
+"Terror|O Babadook|mãe e filho assombrados por um livro infantil",
+"Terror|Invasão Zumbi|passageiros de um trem coreano tentam sobreviver",
+"Terror|Sobrenatural|os pais de um menino em coma enfrentam espíritos",
+"Terror|A Hora do Pesadelo|Freddy Krueger ataca durante o sono",
+"Terror|O Enigma de Outro Mundo|na Antártida, uma criatura imita suas vítimas",
+"Terror|Alien, o Oitavo Passageiro|uma criatura à solta em uma nave",
+"Terror|As Boas Maneiras|lobisomem em São Paulo, terror brasileiro com fábula",
+"Terror|Fale Comigo|jovens falam com espíritos usando uma mão embalsamada",
+"Terror|Sorria|uma psiquiatra perseguida por uma presença que sorri",
+"Terror|Os Outros|mãe e filhos em uma casa escura e assombrada",
+"Terror|Pecadores|irmãos gêmeos, blues e vampiros no sul dos Estados Unidos",
+"Desenho|A Viagem de Chihiro|uma menina presa em um mundo de espíritos",
+"Desenho|Meu Amigo Totoro|duas irmãs e um espírito da floresta",
+"Desenho|O Castelo Animado|uma jovem enfeitiçada e um mago em um castelo que anda",
+"Desenho|Princesa Mononoke|a guerra entre os deuses da floresta e os humanos",
+"Desenho|Coraline e o Mundo Secreto|uma porta leva a um mundo perfeito demais",
+"Desenho|A Noiva Cadáver|um rapaz se casa por engano com uma morta",
+"Desenho|O Estranho Mundo de Jack|o rei do Halloween descobre o Natal",
+"Desenho|Soul|um músico descobre o que dá sentido à vida",
+"Desenho|Viva: A Vida é uma Festa|um menino e a música no mundo dos mortos",
+"Desenho|Up: Altas Aventuras|um viúvo viaja com a casa presa a balões",
+"Desenho|Ratatouille|um rato que sonha ser chef em Paris",
+"Desenho|Divertida Mente|as emoções dentro da cabeça de uma menina",
+"Desenho|WALL·E|um robozinho solitário limpa a Terra e se apaixona",
+"Desenho|Shrek|um ogro mal-humorado vai salvar uma princesa",
+"Desenho|Como Treinar o Seu Dragão|um garoto viking fica amigo de um dragão",
+"Desenho|Homem-Aranha no Aranhaverso|vários Homens-Aranha se encontram em Nova York",
+"Desenho|O Rei Leão|o filhote Simba precisa assumir o seu lugar",
+"Desenho|Moana: Um Mar de Aventuras|uma jovem cruza o oceano para salvar sua ilha",
+"Desenho|Encanto|uma família mágica da Colômbia e a menina sem poderes",
+"Desenho|Klaus|um carteiro preguiçoso e a origem do Papai Noel",
+"Desenho|O Menino e o Mundo|animação brasileira quase sem falas",
+"Desenho|Robô Selvagem|uma robô perdida cria um filhote de ganso",
+"Desenho|Flow|um gato em um barco durante uma enchente, sem diálogos",
+"Fantasia|O Labirinto do Fauno|uma menina encontra criaturas mágicas na Espanha em guerra",
+"Fantasia|O Senhor dos Anéis: A Sociedade do Anel|um hobbit parte para destruir um anel maligno",
+"Fantasia|O Hobbit: Uma Jornada Inesperada|Bilbo sai em aventura com treze anões",
+"Fantasia|Harry Potter e o Prisioneiro de Azkaban|o terceiro ano em Hogwarts, mais sombrio",
+"Fantasia|As Crônicas de Nárnia: O Leão, a Feiticeira e o Guarda-Roupa|quatro irmãos entram em um reino gelado",
+"Fantasia|A Forma da Água|uma faxineira se apaixona por uma criatura aquática",
+"Fantasia|Edward Mãos de Tesoura|um rapaz com tesouras no lugar das mãos",
+"Fantasia|Peixe Grande e Suas Histórias Maravilhosas|as histórias fantásticas de um pai",
+"Fantasia|Stardust: O Mistério da Estrela|um rapaz busca uma estrela cadente que é uma mulher",
+"Fantasia|A História Sem Fim|um menino entra no livro que está lendo",
+"Fantasia|A Princesa Prometida|aventura, humor e amor em um conto de fadas",
+"Fantasia|Labirinto: A Magia do Tempo|uma jovem enfrenta o rei dos duendes para salvar o irmão",
+"Fantasia|Os Fantasmas se Divertem|um casal de fantasmas chama um ser caótico para ajudar",
+"Fantasia|Wicked|a amizade das bruxas de Oz antes da história conhecida",
+"Fantasia|O Auto da Compadecida|João Grilo e Chicó no sertão, com julgamento no além"].map(l=>l.split('|'));
+const calmaK=()=>(Math.max(0,Math.round((dt(hoje())-dt('2026-12-30'))/864e5))*5+(U.cl||0))%CALMA.length;
+/* as dicas trocam sozinhas a cada 12 segundos, só com a parte Calma na tela */
+setInterval(()=>{const e=$('cl-t');if(!e||U.clP||document.hidden||U.tab!=='habitos'||U.hb!=='calma'||D.open)return;U.cl=(U.cl||0)+1;e.style.opacity=0;setTimeout(()=>{const x=$('cl-t');if(x){x.textContent=CALMA[calmaK()];x.style.opacity=1}},450)},12000);
+function vCalma(){
+  $('s-habitos').textContent='Menos tela, mais vida';
+  const k=calmaK(),I=[...L('indica')].sort((a,b)=>(a.ordem||0)-(b.ordem||0)),li=x=>`<div class="it ${x.visto?'ok':''}"><button class="ck" id="vi-${esc(x.id)}" data-a="visto" data-id="${esc(x.id)}" aria-pressed="${!!x.visto}" aria-label="Já vi ${esc(x.t)}">${CK}</button><button class="tx" data-a="abre" data-k="indica" data-id="${esc(x.id)}"><b>${esc(x.t)}</b><span class="soft">${esc([x.tipo,x.onde].filter(Boolean).join(', '))}</span>${x.visto||!x.x?'':`<span style="display:block;margin-top:2px;font-size:15px">${esc(x.x)}</span>`}</button></div>`,A=I.filter(x=>!x.visto),B=I.filter(x=>x.visto),em=I.map(x=>x.em||'').sort().pop(),FL=FILMES.filter(f=>(!U.fg||f[0]===U.fg)&&!I.some(x=>semAc(x.t)===semAc(f[1]))),fi=FL.length?FL[(Math.round(dt(hoje())/864e5)*7+(U.fi||0))%FL.length]:null;
+  return `<div class="pal" style="padding:20px"><p class="soft">Para relaxar, se quiser</p><p id="cl-t" style="font:600 22px/1.3 'Familjen Grotesk',Figtree,sans-serif;margin:6px 0 4px;min-height:86px;transition:opacity .45s">${CALMA[k]}</p><button class="reen" style="margin-bottom:-10px" data-a="pausaCl">${U.clP?'Voltar a trocar':'Pausar nesta'}</button></div>`
+  +`<div class="sec"><div class="row sp"><h2>Para ver com calma</h2><button class="sec2" data-a="novo" data-k="indica">Incluir</button></div>${A.map(li).join('')||'<p class="soft" style="margin-top:8px">Sua lista está vazia. Guarde uma dica de filme abaixo.</p>'}${em&&A.length?`<p class="soft" style="margin-top:10px">Lista de ${esc(quando(em).toLowerCase())}. Marque o que já viu.</p>`:''}</div><div class="sec"><h2>Dica de filme</h2><div class="chips" style="margin-top:12px">${chips('fg',U.fg||'',[['','Todos'],['Terror','Terror'],['Desenho','Desenho'],['Fantasia','Fantasia']])}</div>${fi?`<div class="pal" style="padding:18px"><p class="soft">${esc(fi[0])}</p><p><b>${esc(fi[1])}</b></p><p>${esc(maiusc(fi[2]))}.</p><div class="chips" style="margin-top:12px"><button class="sec2" style="background:var(--bg)" data-a="outroF">Outra dica</button><button class="sec2" style="background:var(--bg)" data-a="guardaF" data-v="${esc(fi[1])}">Guardar na lista</button></div></div>`:'<p class="soft" style="margin-top:12px">Você já guardou todos deste tipo.</p>'}</div>`+bloco('Já vi',B.map(li).join(''));
+}
+function vTreino(){
+  const d=hoje(),m=U.mt||d.slice(0,7),i1=dt(m+'-01'),nd=new Date(i1.getFullYear(),i1.getMonth()+1,0).getDate(),vz=(i1.getDay()+6)%7;
+  const T=L('treinou').filter(x=>x.ok),nm=T.filter(x=>x.data.startsWith(m)).length,ini=mais(d,-((dt(d).getDay()+6)%7)),ns=T.filter(x=>x.data>=ini&&x.data<=d).length;
+  $('s-habitos').textContent=ns?plT(ns)+' nesta semana':'Nenhum treino nesta semana ainda';
+  const hj=acha('treinou',d),fs=FI();
+  const cal=[1,2,3,4,5,6,0].map(k=>`<small>${DS[k]}</small>`).join('')+'<span></span>'.repeat(vz)+[...Array(nd)].map((_,i)=>{const x=m+'-'+p2(i+1),t=acha('treinou',x),ok=!!t?.ok;return `<button id="dt-${x}" class="${x===d?'hj':''}" data-a="diaT" data-v="${x}" aria-pressed="${ok}" aria-label="${i+1}${ok?', treinou'+(t.fnome?', '+esc(t.fnome):''):''}" ${x>d?'disabled':''}><i>${i+1}</i></button>`}).join('');
+  const lista=fs.map(f=>{const E=exs(f.corpo),mc=l=>!!hj?.feitos?.includes(f.id+'|'+l),n=E.filter(e=>mc(e.l)).length;
+    return `<details class="fi" data-f="${esc(f.id)}" ${U.ab?.[f.id]?'open':''}><summary><span><b>${esc(f.t)}</b><br><span class="soft">${n?n+' de ':''}${E.length} ${E.length===1?'exercício':'exercícios'}${n?' hoje':''}</span></span></summary>${E.map((e,i)=>`<div class="it ${mc(e.l)?'ok':''}"><button class="ck" id="ex-${esc(f.id)}-${i}" data-a="exerc" data-id="${esc(f.id)}" data-v="${i}" aria-pressed="${mc(e.l)}" aria-label="Fiz ${esc(e.n)}">${CK}</button><div class="tx"><b>${esc(e.n)}</b><span class="soft">${esc(e.d)}</span></div></div>`).join('')}<div class="fim"><button class="pri" data-a="conclui" data-id="${esc(f.id)}">${hj?.ok&&hj.ficha===f.id?'Treino de hoje marcado':'Concluir treino de hoje'}</button><button class="sec2" data-a="abre" data-k="treinos" data-id="${esc(f.id)}">Editar</button></div></details>`}).join('');
+  return `<div class="sec"><div class="row sp"><button class="nav" data-a="mesT" data-v="-1" aria-label="Mês anterior">‹</button><h2>${maiusc(i1.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))}</h2><button class="nav" data-a="mesT" data-v="1" aria-label="Próximo mês" ${m>=d.slice(0,7)?'style="visibility:hidden"':''}>›</button></div><div class="cal">${cal}</div><p class="soft" style="margin-top:10px">${nm?plT(nm)+' no mês. ':''}Toque no dia em que treinou.</p></div>`
+  +(fs.length?`<div class="sec"><div class="row sp"><h2>Meus exercícios</h2><button class="sec2" data-a="novo" data-k="importa">Incluir .txt</button></div>${lista}</div>`:`<div class="vazio"><h2>Traga seus exercícios</h2><p>Escolha o arquivo .txt do seu treino ou cole o texto. O app separa por treino e você confere antes de salvar.</p><button class="pri" data-a="novo" data-k="importa">Incluir .txt</button></div>`)+vMus(1);
+}
+/* o mesmo interpretador de frases do Meu Caixa (google-apps-script/Code.gs) */
+function interpretarLancamento(texto, ctx) {
+  var sem = function (s) { return String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(); };
+  var orig = String(texto || "").replace(/\s+/g, " ").trim();
+  if (!orig) return null;
+  var W = orig.split(" ");
+  var P = W.map(function (w) { return sem(w).replace(/[.,;:!?]+$/, function (m) { return /\d$/.test(w.slice(0, -m.length)) ? m : ""; }); });
+  var usado = W.map(function () { return false; });
+  var hoje = ctx.hoje;
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  var ymd = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+  var dHoje = new Date(+hoje.slice(0, 4), +hoje.slice(5, 7) - 1, +hoje.slice(8, 10));
+
+  // data
+  var data = hoje;
+  P.forEach(function (w, i) {
+    if (usado[i]) return;
+    if (w === "hoje") { usado[i] = true; }
+    else if (w === "ontem" || w === "anteontem") { var d = new Date(dHoje); d.setDate(d.getDate() - (w === "ontem" ? 1 : 2)); data = ymd(d); usado[i] = true; }
+    else {
+      var m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(w);
+      if (m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12) {
+        var y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : dHoje.getFullYear();
+        data = y + "-" + pad(m[2]) + "-" + pad(m[1]); usado[i] = true;
+      }
+    }
+  });
+
+  // parcelas: "3x", "x3", "3 vezes"
+  var parcelas = 1;
+  P.forEach(function (w, i) {
+    if (usado[i]) return;
+    var m = /^(\d{1,2})x$/.exec(w) || /^x(\d{1,2})$/.exec(w);
+    if (m && +m[1] >= 1) { parcelas = +m[1]; usado[i] = true; }
+    else if (/^\d{1,2}$/.test(w) && (P[i + 1] === "vezes" || P[i + 1] === "parcelas") && !usado[i + 1]) { parcelas = +w; usado[i] = usado[i + 1] = true; }
+  });
+
+  // valor: primeiro número (aceita 25,90 · 25.90 · 1.500,00 · R$ 25,90)
+  var valor = null;
+  P.forEach(function (w, i) {
+    if (usado[i] || valor !== null) return;
+    if (w === "r$") { usado[i] = true; return; }
+    var v = w.replace(/^r\$/, "");
+    if (!/^(\d{1,3}(\.\d{3})+|\d+)([.,]\d{1,2})?$/.test(v)) return;
+    var n = v.indexOf(",") >= 0 ? parseFloat(v.replace(/\./g, "").replace(",", "."))
+      : /\.\d{3}$/.test(v) ? parseFloat(v.replace(/\./g, "")) : parseFloat(v);
+    if (n > 0) { valor = Math.round(n * 100) / 100; usado[i] = true; if (P[i - 1] === "r$") usado[i - 1] = true; }
+  });
+  P.forEach(function (w, i) { if (w === "reais" || w === "real") usado[i] = true; });
+
+  // sequência de palavras (ignorando as já usadas) que bate com um nome
+  var acharSeq = function (nome) {
+    var alvo = sem(nome).split(/\s+/).filter(Boolean);
+    if (!alvo.length) return -1;
+    for (var i = 0; i + alvo.length <= P.length; i++) {
+      var ok = true;
+      for (var j = 0; j < alvo.length; j++) if (usado[i + j] || P[i + j] !== alvo[j]) { ok = false; break; }
+      if (ok) return i;
+    }
+    return -1;
+  };
+  var marcar = function (i, n) { for (var j = 0; j < n; j++) usado[i + j] = true; };
+
+  // cartão (o nome mais longo primeiro)
+  var cartao = "", cartaoNome = "", cartaoProx = false;
+  (ctx.cartoes || []).slice().sort(function (a, b) { return b.nome.length - a.nome.length; }).some(function (c) {
+    var i = acharSeq(c.nome);
+    if (i < 0) return false;
+    marcar(i, sem(c.nome).split(/\s+/).filter(Boolean).length);
+    cartao = c.id; cartaoNome = c.nome; cartaoProx = !!c.prox; return true;
+  });
+
+  // tipo
+  var tipo = "gasto";
+  var iPagou = P.findIndex(function (w, i) { return !usado[i] && (w === "pagou" || w === "devolveu" || w === "pagamento" || w === "acertou"); });
+  if (["recebi", "salario", "provento", "entrou", "recebimento"].indexOf(P[0]) >= 0) tipo = "provento";
+  else if (iPagou >= 0) tipo = "pagamento";
+
+  // "este mês" / "neste mês" / "mesmo mês": o provento entra no próprio mês
+  var mesmoMes = false;
+  P.forEach(function (w, i) {
+    if ((w === "este" || w === "neste" || w === "mesmo") && P[i + 1] === "mes" && !usado[i] && !usado[i + 1]) { mesmoMes = true; usado[i] = usado[i + 1] = true; }
+  });
+
+  // pessoa: nomes já usados no app, ou "p/ Ana", "pra Ana", "para Ana"
+  var pessoa = "";
+  (ctx.pessoas || []).slice().sort(function (a, b) { return b.length - a.length; }).some(function (n) {
+    var i = acharSeq(n);
+    if (i < 0) return false;
+    marcar(i, sem(n).split(/\s+/).filter(Boolean).length);
+    if (i > 0 && ["p/", "pra", "para", "pro", "da", "do"].indexOf(P[i - 1]) >= 0) usado[i - 1] = true;
+    pessoa = n; return true;
+  });
+  if (!pessoa) P.forEach(function (w, i) {
+    if (pessoa || usado[i] || ["p/", "pra", "para", "pro"].indexOf(w) < 0 || i + 1 >= P.length || usado[i + 1]) return;
+    if (tipo === "gasto" && !/^[A-ZÀ-Ý]/.test(W[i + 1]) && w !== "p/") return;
+    pessoa = W[i + 1].charAt(0).toUpperCase() + W[i + 1].slice(1).toLowerCase(); usado[i] = usado[i + 1] = true;
+  });
+  if (tipo === "pagamento") {
+    usado[iPagou] = true;
+    if (!pessoa && iPagou > 0 && !usado[iPagou - 1]) { pessoa = W[iPagou - 1].charAt(0).toUpperCase() + W[iPagou - 1].slice(1).toLowerCase(); usado[iPagou - 1] = true; }
+    P.forEach(function (w, i) { if (w === "me") usado[i] = true; });
+  }
+
+  // categoria
+  var CAT = {
+    "Despesa fixa": ["aluguel", "condominio", "luz", "energia", "agua", "internet", "claro", "vivo", "tim", "oi", "netflix", "youtube", "spotify", "academia", "crossfit", "plano", "faculdade", "escola", "emprestimo", "seguro", "iptu", "ipva", "financiamento", "fixa", "fixo", "assinatura", "icloud", "apple", "multa"],
+    "Lazer": ["lazer", "sauna", "spa", "bar", "cinema", "show", "viagem", "passeio", "festa", "balada", "hotel", "praia", "jogo", "shopping", "ingresso"],
+    "Alimentação": ["alimentacao", "comida", "mercado", "supermercado", "ifood", "padaria", "restaurante", "lanche", "pizza", "hamburguer", "feira", "hortifrut", "acougue", "almoco", "jantar", "cafe", "mercadinho", "panificadora", "frutas", "sorvete", "suplemento"],
+  };
+  var categoria = "Outros";
+  var explicito = { fixa: "Despesa fixa", fixo: "Despesa fixa", lazer: "Lazer", alimentacao: "Alimentação", comida: "Alimentação", outros: "Outros" };
+  P.forEach(function (w, i) { if (!usado[i] && explicito[w]) { categoria = explicito[w]; usado[i] = true; } });
+  if (categoria === "Outros") Object.keys(CAT).some(function (k) {
+    return P.some(function (w, i) { return !usado[i] && CAT[k].some(function (c) { return w === c || (c.length > 4 && w.indexOf(c) === 0); }); }) && (categoria = k);
+  });
+
+  // o que sobrou vira a loja / descrição
+  var FILLER = ["no", "na", "do", "da", "de", "com", "cartao", "em", "pelo", "pela", "a", "o", "vista", "avista", "credito", "debito", "via", "e", "gastei", "comprei", "paguei"];
+  var resto = W.filter(function (w, i) { return !usado[i] && FILLER.indexOf(P[i]) < 0; }).join(" ").trim();
+  var cap = function (s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; };
+
+  if (valor === null) return { erro: "Não achei o valor. Escreva, por exemplo: uber 25,90 nubank" };
+  var MES3 = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var somaMes = function (ym, n) { var t = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) + n; return Math.floor(t / 12) + "-" + pad(t % 12 + 1); };
+  var mesTxt = function (ym) { return MES3[+ym.slice(5, 7) - 1] + "/" + ym.slice(2, 4); };
+  var mes = somaMes(data.slice(0, 7), cartaoProx ? 1 : 0);
+  var fmt = function (v) { return "R$ " + v.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
+  var dataBR = data.slice(8, 10) + "/" + data.slice(5, 7);
+  if (tipo === "provento") {
+    var ehSal = P.indexOf("salario") >= 0;
+    var desc = cap(resto.replace(/^(recebi|provento|entrou|recebimento)\s*/i, "")) || (ehSal ? "Salário" : "Provento");
+    if (sem(desc) === "salario") desc = "Salário";
+    var tipoP = ehSal ? "Salário" : /freela|extra|bico/.test(sem(resto)) ? "Extra / freela" : "Outros";
+    var mesP = somaMes(data.slice(0, 7), mesmoMes ? 0 : 1);
+    return { col: "proventos", doc: { descricao: desc, tipo: tipoP, data: data, mes: mesP, valor: valor },
+      resumo: "Provento: " + desc + " · " + fmt(valor) + " · " + dataBR + " · entra em " + mesTxt(mesP) };
+  }
+  if (tipo === "pagamento") {
+    if (!pessoa) return { erro: "Diga quem pagou. Exemplo: ana pagou 50" };
+    return { col: "pagamentos", doc: { pessoa: pessoa, data: data, valor: valor, obs: cap(resto) },
+      resumo: "Pagamento de " + pessoa + " · " + fmt(valor) + " · " + dataBR };
+  }
+  var marca = cap(resto) || "Gasto";
+  return { col: "gastos", doc: { marca: marca, data: data, mes: mes, categoria: categoria, valor: valor, parcelas: parcelas, cartao: cartao, pessoa: pessoa },
+    resumo: "Gasto: " + marca + " · " + fmt(valor) + (parcelas > 1 ? " em " + parcelas + "x" : "") + " · " + (cartaoNome || "sem cartão") + " · " + categoria + (pessoa ? " · de " + pessoa : "") + " · " + dataBR + " · fatura de " + mesTxt(mes) };
+}
+const MC='https://thiagonascimento-cloud.github.io/meu-caixa/';
+const foto=()=>L('caixa').find(x=>x.id==='foto');
+/* base dos números do mês: o mais novo entre backup e print */
+const base=()=>L('caixa').filter(x=>x.meses).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+const cts=()=>{const m={};L('caixa').forEach(f=>(f.cartoes||[]).forEach(c=>m[semAc(c.nome)]=c));L('lancos').forEach(x=>{const k=semAc(x.cartao);if(k&&!m[k])m[k]={id:x.cartao,nome:x.cartao,prox:true}});return Object.values(m)};
+const pss=()=>[...new Set([...(foto()?.pessoas||[]),...L('lancos').map(x=>x.pessoa).filter(Boolean)])];
+const nomeMes=m=>dt(m+'-01').toLocaleDateString('pt-BR',{month:'long'});
+const somaM=(m,n)=>maisMes(m+'-01',n).slice(0,7),difM=(a,b)=>(+a.slice(0,4)-+b.slice(0,4))*12+(+a.slice(5,7)-+b.slice(5,7));
+/* parcela k de n, com o resto dos centavos na primeira (regra do Meu Caixa) */
+const parcela=(c,n,k)=>{const b=Math.floor(c/n);return k<0||k>=n?0:k?b:c-b*(n-1)};
+/* o que lancei aqui e ainda não está na base */
+function novos(){const f=foto(),b=base(),ja={};if(b&&b===f)f.g.forEach(g=>ja[g.d+g.c]=(ja[g.d+g.c]||0)+1);
+  return L('lancos').filter(x=>{if(!b)return true;if(b===f&&x.tipo==='gasto'&&!x.pessoa){const k=x.data+x.cent;if(ja[k]>0){ja[k]--;return false}return true}return(x.criado||0)>(b.ts||0)})}
+function mesDe(m){const b=base()?.meses?.[m];if(!b)return null;const o={g:b.g||0,lim:b.lim||0,p:b.p||0,aj:b.aj||0};
+  novos().forEach(x=>{if(x.tipo==='gasto'&&!x.pessoa)o.g+=parcela(x.cent,x.parc||1,difM(m,x.mes||x.data.slice(0,7)));if(x.tipo==='entrada'&&(x.mes||x.data.slice(0,7))===m)o.p+=x.cent});
+  o.com=Math.max(0,o.g+o.aj);o.resta=o.lim-o.com;return o}
+/* resumo por mês a partir do backup, com as mesmas contas do Meu Caixa */
+function resumoMeses(o){const ym=/^\d{4}-\d\d$/,R={},ce=v=>Math.round((+v||0)*100),pm=p=>ym.test(p.mes)?p.mes:String(p.data).slice(0,7),m0=hoje().slice(0,7),P=o.proventos||[],Q=o.pagamentos||[];
+  for(let i=-12;i<=18;i++){const m=somaM(m0,i),r={g:0,lim:0,p:0,aj:0},L1=P.filter(p=>p.fixo!==true&&pm(p)===m),nm=L1.map(p=>semAc(p.descricao).trim());
+    o.gastos.forEach(g=>{if(String(g.pessoa||'').trim())return;r.g+=parcela(ce(g.valor),Math.max(1,g.parcelas|0),difM(m,ym.test(g.mes)?g.mes:String(g.data).slice(0,7)))});
+    P.forEach(f=>{if(f.fixo!==true||(ym.test(f.desde)&&f.desde>m))return;const n=semAc(f.descricao).trim();if(!nm.some(l=>l.includes(n)))r.lim+=ce(f.valor)});
+    r.p=r.lim+L1.reduce((a,p)=>a+ce(p.valor),0);
+    Q.forEach(p=>{const d=String(p.data).slice(0,7);if(p.tipoMov==='abate'&&ym.test(p.mesFatura)&&d!==p.mesFatura){if(d===m)r.aj+=ce(p.valor);if(p.mesFatura===m)r.aj-=ce(p.valor)}else if(p.tipoMov==='aporte'&&d===m)r.aj+=ce(p.valor);else if(p.tipoMov==='resgate'&&d===m)r.aj-=ce(p.valor)});
+    R[m]=r}
+  return R}
+function entende(t,cs){const C=cs||cts(),x=interpretarLancamento(t,{cartoes:C,pessoas:pss(),hoje:hoje()});if(!x||x.erro)return x;
+  const d=x.doc;return{texto:t.trim(),cent:Math.round(d.valor*100),data:d.data,tipo:x.col==='gastos'?'gasto':x.col==='proventos'?'entrada':'pagamento',marca:d.marca||d.descricao||d.pessoa+' pagou',pessoa:x.col==='pagamentos'?'':d.pessoa||'',quem:x.col==='pagamentos'?d.pessoa:'',mes:d.mes||d.data.slice(0,7),parc:d.parcelas||1,cat:d.categoria||'',cartao:C.find(c=>c.id===d.cartao)?.nome||''}}
+/* "ontem" vira data escrita, para o reenvio não mudar de dia */
+const paraMC=x=>MC+'?texto='+encodeURIComponent(x.data===hoje()?x.texto:x.texto.replace(/(^|\s)(hoje|ontem|anteontem)(?=\s|$)/gi,'$1').replace(/(^|\s)\d{1,2}\/\d{1,2}(\/\d{2,4})?(?=\s|$)/g,'$1').replace(/\s+/g,' ').trim()+' '+x.data.split('-').reverse().join('/'));
+/* gastos só meus: backup do Meu Caixa + o que lancei aqui e ainda não está nele */
+function gastosDia(){const m={},ja={};(foto()?.g||[]).forEach(g=>{m[g.d]=(m[g.d]||0)+g.c;ja[g.d+g.c]=(ja[g.d+g.c]||0)+1;ja[g.d]=ja[g.d]||0});
+  L('lancos').forEach(x=>{if(x.tipo!=='gasto'||x.pessoa)return;const k=x.data+x.cent;if(ja[k]>0){ja[k]--;return}m[x.data]=(m[x.data]||0)+x.cent});return m}
+function previa(){const t=$('q-lanca').value.trim(),x=t&&entende(t);$('p-lanca').className='soft';
+  $('p-lanca').textContent=!t?'Escreva como falaria: “uber 25,90 ontem”, “recebi 500 extra”. O Meu Caixa abre com a frase pronta e você confirma lá.':x?.erro?'Falta o valor. Exemplo: mercado 120 nubank':`${{gasto:'Gasto',entrada:'Entrada',pagamento:'Pagamento recebido'}[x.tipo]}: ${x.marca}, ${brl(x.cent)}${x.parc>1?' em '+x.parc+'x':''}, ${quando(x.data).toLowerCase()}${x.cartao?', '+x.cartao:''}${x.pessoa?', de '+x.pessoa:''}`;
+  $('b-lanca').href=x&&!x.erro?paraMC(x):MC}
+function vDinheiro(){
+  previa();const m0=hoje().slice(0,7),m1=somaM(m0,1),A0=mesDe(m0),A1=mesDe(m1),bs=base(),G=gastosDia(),h0=hoje(),f7=[...Array(7)].map((_,i)=>mais(h0,-i)),s7=f7.reduce((a,x)=>a+(G[x]||0),0),sm=Object.entries(G).reduce((a,[k,v])=>a+(k.startsWith(h0.slice(0,7))&&k<=h0?v:0),0),mx=Math.max(1,...f7.map(x=>G[x]||0)),ft=foto();
+  if(A0?.lim){const pc=Math.min(100,Math.round(A0.com/A0.lim*100));$('g-rot').textContent=(A0.resta>=0?'Ainda pode gastar em ':'Passou do provento fixo em ')+nomeMes(m0);$('g-hoje').textContent=brl(Math.abs(A0.resta));
+    $('duo').innerHTML=`<div style="grid-column:1/-1"><div class="bar" style="margin:0"><i style="width:${pc}%"></i></div><p class="soft" style="margin-top:6px">Comprometido ${brl(A0.com)} de ${brl(A0.lim)} (${pc}%)${A0.aj?`. ${A0.aj<0?'Já desconta '+brl(-A0.aj)+' antecipados antes':'Inclui '+brl(A0.aj)+' de antecipação ou poupança'}`:''}</p></div><div><p class="soft">Gastei hoje</p><p class="big">${brl(G[h0]||0)}</p></div>${A1?.lim?`<div><p class="soft">${A1.resta>=0?'Livre em':'Passou em'} ${nomeMes(m1)}</p><p class="big">${brl(Math.abs(A1.resta))}</p></div>`:''}`}
+  else{$('g-rot').textContent='Gastei hoje';$('g-hoje').textContent=brl(G[h0]||0);$('duo').innerHTML=`<div><p class="soft">Últimos 7 dias</p><p class="big">${brl(s7)}</p></div><div><p class="soft">Neste mês</p><p class="big">${brl(sm)}</p></div>`}
+  const E3=[somaM(m0,-1),m0,m1].map(m=>[m,mesDe(m)]),mE=Math.max(1,...E3.map(([,x])=>x?Math.max(x.g,x.p):0))*1.08;
+  const evo=!bs?'':`<div class="sec"><h2>Evolução dos meus gastos</h2><div class="evo">${E3.map(([m,x])=>`<div class="${m===m0?'at':m>m0?'pv':''}"><div class="col">${x?`<i style="height:${x.g/mE*100}%"></i>${x.p?`<u style="bottom:${x.p/mE*100}%"></u>`:''}`:''}</div><b>${x?brl(x.g):'sem dados'}</b><span class="soft">${m>m0?'previsto ':''}${nomeMes(m)}</span></div>`).join('')}</div><p class="soft" style="margin-top:10px">Por mês do pagamento. A linha é o quanto entra. ${A1?.lim?`Comprando hoje no cartão que vence no mês seguinte, o valor cai em ${nomeMes(m1)}. `:''}Base: ${bs.id==='print'?'print':'backup'} do Meu Caixa de ${esc(quando(bs.em).toLowerCase())}${novos().length?', mais o que lançou aqui depois':''}.</p></div>`;
+  const LA=[...L('lancos')].sort((a,b)=>(b.criado||0)-(a.criado||0)).slice(0,30);
+  const dias=`<div class="sec"><div class="row sp"><h2>Meus dias</h2><span class="soft">${brl(s7)} em 7 dias</span></div>${f7.map(x=>`<div class="dg"><span class="soft">${x===h0?'Hoje':x===mais(h0,-1)?'Ontem':maiusc(dt(x).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'}))}</span><div class="bar"><i style="width:${(G[x]||0)/mx*100}%"></i></div><span class="val">${brl(G[x]||0)}</span></div>`).join('')}<p class="soft" style="margin:8px 0 12px">Só gastos seus, pela data da compra. ${ft?'Inclui o backup do Meu Caixa ('+esc(quando(ft.em).toLowerCase())+') e o que você lançou aqui depois.':'Por enquanto, soma só o que você lança aqui. Para trazer o que já está no Meu Caixa, use o backup de lá.'}</p><div class="chips"><button class="sec2" data-a="novo" data-k="caixa">${ft?'Atualizar com backup':'Trazer do Meu Caixa'}</button><a class="sec2 lk" href="${MC}" target="_blank" rel="noopener">Abrir o Meu Caixa</a></div></div>`;
+  const la=bloco('Lançados por aqui',LA.map(x=>`<div class="it"><button class="tx row sp" data-a="abre" data-k="lancos" data-id="${esc(x.id)}"><span><b>${esc(x.marca)}</b><span class="soft">${esc(quando(x.data))}${x.pessoa?' · de '+esc(x.pessoa):''}</span></span><span class="val">${x.tipo==='gasto'?'':'+ '}${brl(x.cent)}</span></button><a class="reen" href="${esc(paraMC(x))}" target="_blank" rel="noopener" aria-label="Enviar ${esc(x.marca)} de novo ao Meu Caixa">Reenviar</a></div>`).join(''));
+  return evo+dias+vContas()+la;
+}
+function vContas(){
+  const D=[...L('dinheiro')].sort((a,b)=>a.data.localeCompare(b.data)),A=D.filter(x=>!x.pago),P=D.filter(x=>x.pago).reverse(),d=hoje(),fm=maisMes(d.slice(0,7)+'-01',1);
+  const g=(n,f)=>bloco(n,A.filter(f).map(linhaC).join('')),tot=A.filter(x=>x.data<fm).reduce((a,x)=>a+x.cent,0);
+  if(!D.length)return'<div class="vazio"><h2>Contas a vencer</h2><p>Anote o que tem dia para vencer. A conta aparece em Hoje uma semana antes, e as fixas voltam todo mês.</p><button class="pri" data-a="novo" data-k="dinheiro">Nova conta</button></div>';
+  return (tot?`<div class="sec row sp"><h2>Falta pagar este mês</h2><span class="big" style="font-size:24px;white-space:nowrap">${brl(tot)}</span></div>`:'')+g('Atrasadas',x=>x.data<d)+g('Este mês',x=>x.data>=d&&x.data<fm)+g('Mais adiante',x=>x.data>=fm)+bloco('Pagas',P.slice(0,60).map(linhaC).join(''));
+}
+const semAc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function vNotas(){
+  const q=semAc($('busca').value),N=L('notas');
+  $('s-notas').textContent=N.length?`${N.length} ${N.length===1?'registro':'registros'}`:'Só você lê o que escreve aqui';
+  $('f-notas').innerHTML=chips('fn',U.fn,[['todas','Tudo'],['nota','Notas'],['diario','Diário']]);
+  const R=N.filter(n=>(U.fn==='todas'||n.tipo===U.fn)&&(!q||semAc(n.t+' '+n.corpo).includes(q))).sort((a,b)=>(b.fixa?1:0)-(a.fixa?1:0)||(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0));
+  if(!R.length)return q?'<p class="soft sec">Nada encontrado.</p>':`<div class="vazio"><h2>${U.fn==='diario'?'Como foi o seu dia?':'Página em branco'}</h2><p>Ideias, listas, lembranças: guarde aqui o que quer reler depois.</p><div class="chips"><button class="pri" data-a="novo" data-k="notas" data-v="diario">Escrever no diário</button><button class="sec2" data-a="novo" data-k="notas">Nova nota</button></div></div>`;
+  return R.map(n=>`<button class="nt" data-a="abre" data-k="notas" data-id="${esc(n.id)}"><b>${esc(n.t||(n.tipo==='diario'?'Diário':'Sem título'))}</b><p>${esc(n.corpo)}</p><span class="soft">${n.fixa?'Fixada · ':''}${n.tipo==='diario'?'Diário · ':''}${esc(quando(n.data))}${n.humor?' · '+esc(n.humor):''}</span></button>`).join('');
+}
+/* renovação: 1 ano depois do exame mais novo; aparece em Hoje nos 30 dias antes */
+function renova(){const u=[...L('exames')].sort((a,b)=>b.data.localeCompare(a.data))[0];if(!u)return null;const em=maisMes(u.data,12);return{em,dias:Math.round((dt(em)-dt(hoje()))/864e5)}}
+const txRen=d=>d>1?`Faltam ${d} dias`:d===1?'É amanhã':d===0?'É hoje':d===-1?'Venceu ontem':`Venceu há ${-d} dias`;
+/* rotina: água de hora em hora e medicação em horários fixos */
+const RC=()=>({de:8,ate:21,cada:60,meds:['09:00','22:00'],...(L('config').find(x=>x.id==='rotina')||{})});
+const avisa=k=>!RC().off?.[k]&&!RD().pausa?.[k];
+const RD=()=>acha('rotina',hoje())||{agua:0,ult:0,meds:{}};
+const agM=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()},hM=h=>{const[a,b]=h.split(':');return +a*60+ +b},hTx=h=>h.replace(/^0/,'').replace(':00','h').replace(':','h');
+const gravaR=o=>tenta(grava('rotina',hoje(),acha('rotina',hoje())?'upd':'set',acha('rotina',hoje())?o:{agua:0,ult:0,meds:{},...o}));
+/* minutos até o próximo copo; null fora do horário */
+function faltaA(){const c=RC(),m=agM();if(m<c.de*60||m>c.ate*60)return null;const u=RD().ult;return u?Math.max(0,Math.ceil(c.cada-(Date.now()-u)/6e4)):0}
+const bebe=async()=>{const d=RD(),a={agua:d.agua||0,ult:d.ult||0};if(await gravaR({agua:a.agua+1,ult:Date.now()}))toast('Copo anotado.',()=>gravaR(a))};
+const medsH=()=>RC().meds.map(h=>{const ok=!!RD().meds?.[h],at=!ok&&agM()>=hM(h);return `<div class="it ${ok?'ok':''}"><button class="ck" id="md-${h}" data-a="tomei" data-v="${h}" aria-pressed="${ok}" aria-label="Tomei a medicação das ${hTx(h)}">${CK}</button><div class="tx"><b>Medicação das ${hTx(h)}</b><span class="${at?'late':'soft'}">${ok?'Tomada':at?'Ainda não marcada':'Mais tarde'}</span></div></div>`});
+function vRot(){const c=RC(),d=RD(),f=faltaA();return `<div class="sec"><div class="row sp"><h2>Água e medicação de hoje</h2><button class="reen" data-a="rotCfg">Avisos</button></div><div class="fat row sp" style="margin:12px 0 6px;padding:16px"><div><p class="big" style="font-size:30px">${d.agua||0} ${d.agua===1?'copo':'copos'}</p><p class="soft" id="ag-f">${f===null?`Volta às ${c.de}h`:f?`Próximo em ${f} min`:'Hora de beber água'}</p></div><button class="pri" data-a="bebi">Bebi água</button></div>${medsH().join('')}${(()=>{const o=[!avisa('agua')&&'água',!avisa('meds')&&'medicação'].filter(Boolean),hj=RD().pausa&&Object.values(RD().pausa).some(Boolean);return o.length?`<p class="soft" style="margin-top:12px">Avisos do app desligados: ${o.join(' e ')}.${hj?' O que foi parado só por hoje volta amanhã.':''}</p>${hj?'<button class="sec2" style="margin-top:8px" data-a="retoma">Voltar a avisar hoje</button>':''}`:''})()}</div>`}
+/* pop-up: só com o app aberto; fechado, quem avisa é o app Lembretes do iPhone */
+let popQ=null;const soneca={};
+function vePop(){
+  if(!pronto()||document.hidden||$('pop').open||D.open)return;const n=Date.now(),livre=k=>!(soneca[k]>n);
+  const h=avisa('meds')&&RC().meds.find(h=>{const x=agM()-hM(h);return x>=0&&x<180&&!RD().meds?.[h]&&livre('m'+h)});
+  if(h){popQ={k:'m'+h,h};$('pop-t').textContent='Hora da medicação';$('pop-x').textContent=`Medicação das ${hTx(h)}.`;$('pop-s').textContent='Já tomei'}
+  else if(avisa('agua')&&faltaA()===0&&livre('agua')){popQ={k:'agua'};$('pop-t').textContent='Hora de beber água';$('pop-x').textContent=`Você bebeu ${RD().agua||0} ${RD().agua===1?'copo':'copos'} hoje.`;$('pop-s').textContent='Bebi água'}
+  else return;
+  bipe();$('pop').showModal();
+}
+const difD=s=>Math.round((dt(s)-dt(hoje()))/864e5);
+const REM=()=>[...L('remedios')].sort((a,b)=>a.prox.localeCompare(b.prox));
+const txBus=x=>{const d=difD(x.prox);return d>1?`Em ${d} dias`:d===1?'É amanhã':d===0?'É hoje':`Atrasada há ${-d} ${d===-1?'dia':'dias'}`};
+const vRem=()=>`<div class="sec"><div class="row sp"><h2>Medicação</h2><button class="sec2" data-a="novo" data-k="remedios">Nova medicação</button></div>${REM().map(x=>{const d=difD(x.prox),pc=x.ultima?Math.max(0,Math.min(100,100-d/x.cada*100)):0;return `<div class="pt"><div class="row sp"><h3>${esc(x.t)}</h3><button class="reen" data-a="abre" data-k="remedios" data-id="${esc(x.id)}">Editar</button></div><p class="${d<0?'late':''}"><b>Buscar em ${esc(dt(x.prox).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}))}</b><br>${txBus(x)}</p>${x.ultima?`<div class="bar" style="margin:10px 0 6px"><i style="width:${pc}%"></i></div>`:''}<p class="soft">A cada ${x.cada} dias. ${x.ultima?'Última busca: '+esc(quando(x.ultima).toLowerCase())+'.':esc(x.obs||'')}</p><button class="pri" style="margin-top:12px" data-a="busquei" data-id="${esc(x.id)}" ${x.ultima===hoje()?'disabled style="opacity:.5;margin-top:12px"':''}>${x.ultima===hoje()?'Busca de hoje marcada':'Busquei hoje'}</button></div>`}).join('')||'<p class="soft" style="margin-top:8px">Cadastre um remédio que você precisa buscar de tempos em tempos.</p>'}</div>`;
+/* leitura do laudo sem o Claude */
+const GRX=[['Glóbulos vermelhos',/eritr|^hemoglobina$|hemat[óo]cr|vcm|hcm|rdw/i],['Defesa e plaquetas',/leuc[óo]|neutr|eosin|bas[óo]f|linf|mon[óo]c|plaquet|vpm/i],['Açúcar, colesterol e gorduras',/glic|colest|hdl|ldl|triglic|insulina/i],['Rins',/creat|ur[ée]i|egfr|filtra|pot[áa]ss|s[óo]dio|[úu]rico|c[áa]lcio|magn/i],['Fígado',/tgo|tgp|ast|alt|bilir|gama|fosfatase|albumina/i],['Tireoide e vitaminas',/tsh|tireo|tirox|t4|t3|vitamin|ferritin|ferro/i]];
+function lerRes(t){return String(t||'').split(/\r?\n/).map(l=>l.split(';').map(x=>x.trim())).filter(p=>p.length>1&&p[0]&&p[1]).map(([n,v,...q])=>{
+  const ref=q.join('; '),x=/^[<>]?\s*-?\d/.test(v)?lerNum((v.match(/\d[\d.,]*/)||[''])[0].replace(/[.,]$/,'')):NaN,N='(\\d[\\d.,]*)',f=ref.match(new RegExp(N+'\\s*(?:a|até|-|–)\\s*'+N,'i')),mx=ref.match(new RegExp('(?:inferior|abaixo|menor|até|<)[^\\d]*'+N,'i')),mn=ref.match(new RegExp('(?:superior|acima|maior|>)[^\\d]*'+N,'i')),o={n,v,u:'',ref};
+  if(!isNaN(x)&&f){o.x=x;o.lo=lerNum(f[1]);o.hi=lerNum(f[2]);o.s=x<o.lo?'baixo':x>o.hi?'alto':'ok'}
+  else if(!isNaN(x)&&mx)o.s=x>lerNum(mx[1])||(x===lerNum(mx[1])&&/inferior|abaixo|menor|</i.test(ref))?'alto':'ok';
+  else if(!isNaN(x)&&mn)o.s=x<lerNum(mn[1])?'baixo':'ok';
+  else o.s=ref&&semAc(v)===semAc(ref)?'ok':'ver';return o})}
+function montaEx(I){const g={};I.forEach(i=>{const k=/urina/i.test(i.n)?'Urina':(GRX.find(x=>x[1].test(i.n))||['Outros'])[0];(g[k]??=[]).push(i)});
+  const f=I.filter(i=>i.s==='alto'||i.s==='baixo');
+  return{grupos:Object.entries(g).map(([n,i])=>({n,i})),pontos:f.map(i=>({t:`${i.n} ${i.s==='alto'?'acima':'abaixo'} do esperado`,v:i.v,x:`O laudo espera ${i.ref.toLowerCase()}.`,p:'O que pode explicar este resultado no meu caso? Preciso repetir ou fazer outro exame?',f:''})),dicas:[],pend:''}}
+const carrega=u=>new Promise((a,b)=>{const e=document.createElement('script');e.src=u;e.onload=a;e.onerror=b;document.head.append(e)});
+async function lePdf(a){const st=m=>{if($('pdf-s'))$('pdf-s').textContent=m};st('Abrindo o leitor de PDF…');$('erro').hidden=true;
+  try{const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';if(!window.pdfjsLib)await carrega(B+'pdf.min.js');if(!window.pdfjsWorker)await carrega(B+'pdf.worker.min.js');
+    const d=await pdfjsLib.getDocument({data:new Uint8Array(await a.arrayBuffer())}).promise,out=[],vis=new Set();let tudo='',par=0;
+    const RG=/^(?:\d[\d.,]*\s*(?:a|-|–)\s*\d[\d.,]*|(?:inferior|superior|até|menor|maior|abaixo|acima)[^\d]{0,25}\d)/i,QL=/^(negativo|positivo|ausentes?|presentes?|normal)$/i,VD=/^\(?(vide|confira)/i;
+    for(let n=1;n<=d.numPages;n++){st(`Lendo página ${n} de ${d.numPages}…`);const T=(await(await d.getPage(n)).getTextContent()).items.filter(i=>i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],s:i.str.trim()}));
+      const pg=T.map(i=>i.s).join(' ');tudo+=' '+pg;const ur=/urina tipo|sum[áa]rio de urina|\beas\b/i.test(pg);
+      T.filter(i=>RG.test(i.s)||QL.test(i.s)||VD.test(i.s)).forEach(f=>{
+        const L=T.filter(i=>i!==f&&Math.abs(i.y-f.y)<=7),e=L.filter(i=>i.x<f.x).sort((a,b)=>a.x-b.x);
+        if(L.some(i=>i.x>f.x&&(RG.test(i.s)||QL.test(i.s))))return;
+        const cd=e.filter(i=>!RG.test(i.s)&&(/^[<>]?\s*\d/.test(i.s)||QL.test(i.s))),un=t=>t.replace(/^.*\d\s*/,'').trim(),val=cd.filter(i=>un(i.s)===un(f.s)).pop()||cd.pop();if(!val)return;
+        let ref=VD.test(f.s)?'confira no laudo':f.s;if(VD.test(f.s)){const k=T.filter(i=>i.y<f.y&&i.y>f.y-110).sort((a,b)=>b.y-a.y).map(i=>i.s.match(/^(?:com jejum|popula[çc][ãa]o saud[áa]vel[^:]*)\s*:\s*((?:inferior|superior).*)/i)).find(Boolean);if(k)ref=k[1]}
+        const nm=e.filter(i=>i.x<val.x&&(!/^\d/.test(i.s)||/\p{L}{6}/u.test(i.s))&&/\p{L}/u.test(i.s)).sort((a,b)=>a.x-b.x);let t='',px=0;nm.forEach(i=>{t+=(t&&!/^(fi|fl|ff)$/.test(i.s)&&!/(fi|fl|ff)$/.test(t)?' ':'')+i.s});
+        t=t.replace(/^\*/,'').replace(/[:;]/g,'').trim();if(!t||t.length>70||/^([íi]ndice|resultado)/i.test(t))return;
+        if(ur)t+=' (urina)';const l=`${t}; ${val.s}; ${ref}`;if(vis.has(l))return;vis.add(l);out.push(l)})}
+    const dm=tudo.match(/coleta[^\d]{0,40}(\d{2})\/(\d{2})\/(\d{4})/i)||tudo.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if(U.sheet?.k!=='exames')return;if(!out.length){st('Não encontrei resultados neste PDF. Se for uma foto ou outro modelo, escreva os resultados abaixo.');return}
+    $('i-txt2').value=out.join('\n');if(dm)$('i-data').value=`${dm[3]}-${dm[2]}-${dm[1]}`;if(!$('i-lab').value&&/cerpe|dasa/i.test(tudo))$('i-lab').value='Cerpe / Dasa';
+    const so=tudo.match(/Solicitante:?\s*(.{3,60}?)\s+(?:CPF|DN|FAP|G[êe]nero|DATA)/i);if(so&&!$('i-med').value)$('i-med').value=so[1];
+    st(`${out.length} resultados lidos. Confira com o laudo antes de salvar: sorologias e tabelas especiais podem ficar de fora.`);
+  }catch{st('Não consegui ler este PDF. Confira a internet ou escreva os resultados abaixo.')}}
+function vSaude(){
+  const E=[...L('exames')].sort((a,b)=>b.data.localeCompare(a.data)),e=E.find(x=>x.id===U.ex)||E[0];
+  if(!e){$('s-saude').textContent='Seus exames em um só lugar';$('duo-s').innerHTML='';return vRot()+vRem()+'<div class="vazio"><h2>Nenhum exame ainda</h2><p>Escolha o PDF do laudo e o app monta o resumo.</p><button class="pri" data-a="novo" data-k="exames">Incluir exame</button></div>'}
+  const I=e.grupos.flatMap(g=>g.i),fo=I.filter(i=>i.s==='alto'||i.s==='baixo').length,vr=I.filter(i=>i.s==='ver').length;
+  $('s-saude').textContent=`${maiusc(dt(e.data).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}))}${e.lab?', '+e.lab:''}`;
+  $('duo-s').innerHTML=`<div><p class="big sal">${I.filter(i=>i.s==='ok').length}</p><p class="soft">dentro do esperado</p></div><div><p class="big sal" style="color:var(--sun)">${fo}</p><p class="soft">fora da faixa${vr?`, mais ${vr} que dependem de avaliação`:''}</p></div>`;
+  const R=renova(),SN={alto:' ↑',baixo:' ↓'},SL={alto:'acima',baixo:'abaixo'};
+  const tab=l=>`<div class="cmp" role="table"><div role="row" class="soft"><span role="columnheader">Exame</span><span role="columnheader">Resultado</span><span role="columnheader">Esperado</span></div>${l.map(i=>`<div role="row"><span role="cell">${esc(i.n)}</span><b role="cell" class="${SN[i.s]?'late':''}">${esc(i.v)}${SN[i.s]?`<span aria-label=", ${SL[i.s]} do esperado">${SN[i.s]}</span>`:''}</b><span role="cell">${esc(i.ref||'sem faixa')}</span></div>`).join('')}</div>`;
+  const G=e.grupos.filter(g=>!g.r).flatMap(g=>g.i.map(i=>g.n==='Urina'&&!/urina/i.test(i.n)?{...i,n:i.n+' (urina)'}:i)),fora=G.filter(i=>SN[i.s]),av=G.filter(i=>i.s==='ver'),bom=G.filter(i=>i.s==='ok'||i.s==='info'),Q=e.grupos.filter(g=>g.r);
+  const dob=(k,t,h)=>{const id=k+'-'+e.id;return h?`<details class="fi" data-f="${esc(id)}" ${U.ab?.[id]?'open':''}><summary><b>${t}</b></summary>${h}</details>`:''};
+  const txt=q=>`<div class="pt"><h3>${esc(q.t)}</h3><p style="margin-top:6px">${esc(q.x)}</p>${q.p?`<p style="margin-top:6px"><b>Pergunte:</b> ${esc(q.p)}</p>`:''}${q.f?`<p class="soft" style="margin-top:6px">Fonte: ${esc(q.f)}</p>`:''}</div>`;
+  return vRot()+vRem()
+  +`<div class="sec"><div class="row sp"><h2>Meus exames</h2><button class="sec2" data-a="novo" data-k="exames">Incluir exame</button></div>${E.length>1?`<div class="chips" style="margin-top:12px">${E.map(x=>`<button class="chip" data-a="exame" data-v="${esc(x.id)}" aria-pressed="${x===e}">${esc(dt(x.data).toLocaleDateString('pt-BR',{month:'short',year:'numeric'}))}</button>`).join('')}</div>`:''}</div>`
+  +(fora.length?`<div class="sec" style="margin-top:18px"><h2 class="late">Fora do esperado</h2>${tab(fora)}</div>`:'<p class="fat" style="margin-top:18px">Nenhum resultado fora do esperado.</p>')
+  +(av.length?`<div class="sec"><h2>Depende do médico</h2>${tab(av)}</div>`:'')
+  +`<div class="sec">${dob('bom',`Dentro do esperado (${bom.length})`,bom.length?tab(bom):'')}${Q.map((g,k)=>dob('r'+k,esc(g.n),(g.x?`<p class="fat" style="margin-bottom:12px">${esc(g.x)}</p>`:'')+tab(g.i))).join('')}${dob('dic','Dicas e perguntas para o médico',[...(e.pontos||[]).filter(q=>!q.r),...(e.dicas||[])].map(txt).join(''))}</div>`
+  +`<p class="soft sec">Renovar em ${esc(dt(R.em).toLocaleDateString('pt-BR',{day:'numeric',month:'long',year:'numeric'}))}: ${txRen(R.dias).toLowerCase()}.${e.pend?' Ficou faltando: '+esc(e.pend):''} Quem interpreta é o médico.</p>`
+  +`${e.txt!=null?`<button class="sec2" style="margin:12px 8px 0 0" data-a="abre" data-k="exames" data-id="${esc(e.id)}">Editar exame</button>`:''}<button class="late" style="margin-top:12px" data-a="apagaEx" data-id="${esc(e.id)}">Apagar este exame</button>`;
+}
+const V={saude:vSaude,hoje:vHoje,tarefas:vTarefas,habitos:vHab,dinheiro:vDinheiro,notas:vNotas};
+function desenha(){
+  for(const k in V)$('v-'+k).hidden=k!==U.tab;
+  $('hero').hidden=U.tab!=='hoje';$('mais').hidden=U.tab==='saude';
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===U.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  vHero();if(!pronto()&&!U.falhou){if(U.tab!=='hoje')$('c-'+U.tab).innerHTML='<p class="soft sec">Abrindo seus dados…</p>';return}
+  if(!pronto()){$('c-'+U.tab).innerHTML='<p class="soft sec">Seus dados não apareceram agora, mas nada foi apagado.</p>';return}
+  const f=document.activeElement?.id;$('c-'+U.tab).innerHTML=V[U.tab]();if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true});
+}
+function vai(t){U.tab=t;desenha();scrollTo(0,0);try{localStorage.mv_tab=t}catch{}}
+
+/* ---------- FORMULÁRIOS ---------- */
+const cp=(n,r,h)=>`<label for="i-${n}">${r}${h}</label>`;
+const inp=(n,r,v,x='')=>cp(n,r,`<input id="i-${n}" name="${n}" value="${esc(v)}" autocomplete="off" ${x}>`);
+const sel=(n,r,v,l)=>cp(n,r,`<select id="i-${n}" name="${n}">${l.map(o=>{const[k,t]=Array.isArray(o)?o:[o,o];return`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(t)}</option>`}).join('')}</select>`);
+const cx=(n,r,v)=>`<label class="cx"><input type="checkbox" id="i-${n}" name="${n}" ${v?'checked':''}>${r}</label>`;
+const opc=(n,l,v)=>`<input type="hidden" id="i-${n}" name="${n}" value="${esc(v)}"><div class="chips">${l.map(([k,t])=>`<button type="button" class="chip" data-a="opc" data-n="${n}" data-v="${k}" aria-pressed="${k===v}">${t}</button>`).join('')}</div>`;
+const F={
+ tarefas:{nome:'tarefa',ini:()=>({data:U.tab==='hoje'?hoje():''}),
+  html:x=>inp('t','O que fazer',x.t,'required maxlength="200"')+`<div class="dois">${inp('data','Dia',x.data,'type="date"')}${inp('hora','Hora',x.hora,'type="time"')}</div><div class="dois">${sel('area','Área',x.area||'',[['','Nenhuma'],...AREAS])}${sel('rep','Repetir',x.rep||'',[['','Não repete'],['dia','Todo dia'],['semana','Toda semana'],['mes','Todo mês']])}</div>`+cp('obs','Observação',`<textarea id="i-obs" name="obs" style="min-height:76px">${esc(x.obs)}</textarea>`)+cx('imp','É importante',x.imp),
+  ler:(v,x)=>({t:v.t.trim(),data:v.data||(v.rep?hoje():''),hora:v.hora,area:v.area,rep:v.rep,obs:v.obs,imp:!!v.imp,dia:(x.data===v.data&&x.dia)||Number((v.data||hoje()).slice(8)),...(!x.id&&{feita:false,feitaEm:''})})},
+ dinheiro:{nome:'conta',fem:1,ini:()=>({data:'',pago:false}),
+  html:x=>inp('t','Conta',x.t,'required maxlength="120" placeholder="Ex.: energia"')+`<div class="dois">${inp('cent','Valor em R$',typeof x.cent==='number'?(x.cent/100).toLocaleString('pt-BR',{minimumFractionDigits:2}):x.cent,'inputmode="decimal" placeholder="0,00"')}${inp('data',x.id?'Vence em':'Vence em (vazio é hoje)',x.data,'type="date"')}</div>`+cx('rep','Repete todo mês',x.rep)+cx('pago','Já paguei',x.pago),
+  ler:(v,x)=>{const n=v.cent?lerNum(v.cent):0;if(!(n>=0))throw'O valor precisa ser um número.';const data=v.data||hoje();return{cent:Math.round(n*100),data,t:v.t.trim(),pago:!!v.pago,rep:!!v.rep,dia:(x.data===data&&x.dia)||Number(data.slice(8))}}},
+ treinos:{nome:'treino',ini:()=>({ordem:Date.now()}),
+  html:x=>inp('t','Nome',x.t,'required maxlength="80" placeholder="Ex.: Treino A, peito"')+cp('corpo','Exercícios, um por linha',`<textarea id="i-corpo" name="corpo" style="min-height:240px" placeholder="Supino reto 4x10">${esc(x.corpo)}</textarea>`),
+  ler:(v,x)=>{const c=v.corpo.split(/\r?\n/).map(tiraMarca).filter(Boolean);if(!c.length)throw'Escreva pelo menos um exercício.';return{t:v.t.trim(),corpo:c.join('\n'),ordem:x.ordem||Date.now()}}},
+ treinou:{nome:'dia de treino',livre:1,tit:x=>'Treino de '+dt(x.data).toLocaleDateString('pt-BR',{day:'numeric',month:'long'}),bt:'Treinei neste dia',ini:()=>acha('treinou',hoje())||{novo:hoje(),data:hoje()},
+  html:x=>{const l=FI().map(f=>[f.id,f.t]);if(x.ficha&&!l.some(f=>f[0]===x.ficha))l.push([x.ficha,x.fnome]);return sel('ficha','Qual treino',x.ficha||'',[['','Não informar'],...l])+cp('obs','Observação',`<textarea id="i-obs" name="obs" style="min-height:90px" placeholder="Cargas, como se sentiu">${esc(x.obs)}</textarea>`)},
+  ler:(v,x)=>({ok:true,data:x.data,ficha:v.ficha,fnome:acha('treinos',v.ficha)?.t||(v.ficha===x.ficha&&x.fnome)||'',obs:v.obs,...(!x.id&&{feitos:[]})})},
+ importa:{tit:()=>'Incluir exercícios',bt:'Incluir',ini:()=>({}),
+  html:x=>cp('txt','Arquivo .txt','<input type="file" id="i-txt" accept=".txt,text/plain">')+cp('texto','Ou cole o texto aqui',`<textarea id="i-texto" name="texto" style="min-height:170px" placeholder="Treino A - Peito&#10;Supino reto 4x10&#10;Crucifixo 3x12&#10;&#10;Treino B - Costas&#10;Remada 4x10">${esc(x.texto)}</textarea>`)+'<div id="previa"></div>'+(FI().length?cx('troca','Substituir os treinos que já estão no app',true):''),
+  depois(){const R=fichas($('i-texto').value);$('previa').innerHTML=R.length?`<h2 style="font-size:18px">Vai entrar assim</h2>`+R.map(f=>`<div style="margin-top:12px"><b>${esc(f.t)}</b>${f.x.map(e=>`<br><span class="soft">${esc(e)}</span>`).join('')}</div>`).join(''):''},
+  async salvar(v){const R=fichas(v.texto);if(!R.length)throw'Escolha um arquivo ou cole o texto do treino.';
+    const antes=FI(),us=new Set(),b=Date.now();
+    for(let i=0;i<R.length;i++){const f=R[i],y=antes.find(a=>!us.has(a.id)&&semAc(a.t)===semAc(f.t)),o={t:f.t,corpo:f.x.join('\n'),ordem:b+i};if(y)us.add(y.id);await grava('treinos',y?y.id:novoId('treinos'),y?'upd':'set',y?o:{...o,criado:b+i})}
+    if(v.troca)for(const a of antes)if(!us.has(a.id))await grava('treinos',a.id,'del');
+    U.hb='treino';U.tab='habitos';return `${R.length===1?'1 treino incluído':R.length+' treinos incluídos'}.`}},
+ gasto:{tit:()=>'Novo lançamento',link:'Lançar no Meu Caixa',ini:()=>({tipo:'gasto',cat:'Outros',parc:'1',mesp:'1',data:''}),
+  html:x=>{const T=x.tipo,vd=inp('cent','Valor total em R$',x.cent,'inputmode="decimal" placeholder="0,00"'),dd=inp('data','Dia (vazio é hoje)',x.data,'type="date"'),oc=(...k)=>k.map(n=>`<input type="hidden" name="${n}" id="i-${n}" value="${esc(x[n])}">`).join('');
+    const h=opc('tipo',[['gasto','Gasto'],['entrada','Provento'],['pagamento','Me pagaram']],T);
+    if(T==='entrada')return h+inp('t','Descrição',x.t,'maxlength="80" placeholder="Ex.: salário"')+`<div class="dois">${vd}${dd}</div>`+sel('mesp','Entra no caixa em',x.mesp,[['1','Mês seguinte'],['0','Mês da data']])+oc('cat','parc','cartao','pessoa')+'<p class="fat" id="fat"></p>';
+    if(T==='pagamento')return h+inp('pessoa','Quem pagou',x.pessoa,'maxlength="40" list="l-ps"')+`<div class="dois">${vd}${dd}</div>`+oc('t','cat','parc','cartao','mesp')+`<datalist id="l-ps">${pss().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><p class="fat" id="fat"></p>`;
+    return h+inp('t','Marca ou estabelecimento',x.t,'maxlength="80" placeholder="Onde foi a compra"')+`<div class="dois">${vd}${dd}</div><fieldset><legend>Categoria</legend>${opc('cat',['Despesa fixa','Lazer','Alimentação','Outros'].map(c=>[c,c]),x.cat)}</fieldset><div class="dois">${inp('cartao','Cartão',x.cartao,'maxlength="40" list="l-ct" placeholder="Vazio: sem cartão"')}${sel('parc','Parcelas',String(x.parc),[...Array(24)].map((_,i)=>[String(i+1),i?i+1+'x':'À vista']))}</div>`+inp('pessoa','Quem usou (vazio sou eu)',x.pessoa,'maxlength="40" list="l-ps"')+oc('mesp')+`<datalist id="l-ct">${cts().map(c=>`<option value="${esc(c.nome)}">`).join('')}</datalist><datalist id="l-ps">${pss().map(n=>`<option value="${esc(n)}">`).join('')}</datalist><p class="fat" id="fat"></p>`},
+  /* monta a frase que o Meu Caixa entende e confere se ela volta igual */
+  monta(v){const n=lerNum(v.cent||'');if(!(n>0))return{erro:'Escreva um valor maior que zero.'};const c=Math.round(n*100),vt=(c/100).toFixed(2).replace('.',','),d=v.data||hoje(),dd=d===hoje()?'':d.split('-').reverse().join('/'),lp=s=>String(s||'').replace(/\s+/g,' ').trim(),t=lp(v.t),ps=lp(v.pessoa),ct=lp(v.cartao);
+    if(v.tipo==='pagamento'&&!ps)return{erro:'Escreva quem pagou.'};
+    const pal={'Despesa fixa':'fixa',Lazer:'lazer','Alimentação':'alimentacao',Outros:'outros'}[v.cat];
+    const fr=(v.tipo==='entrada'?['recebi',vt,t,v.mesp==='0'?'neste mês':'',dd]:v.tipo==='pagamento'?[ps,'pagou',vt,dd]:[vt,t,+v.parc>1?v.parc+'x':'',ct,ps?'p/ '+ps:'',pal,dd]).filter(Boolean).join(' ');
+    const C=cts();if(ct&&!C.some(k=>semAc(k.nome)===semAc(ct)))C.push({id:ct,nome:ct,prox:true});
+    const e=entende(fr,C);if(!e||e.erro)return{erro:'O Meu Caixa não entenderia este lançamento. Mude a descrição.'};
+    const df=[];if(e.cent!==c)df.push('o valor');if(e.data!==d)df.push('o dia');if(v.tipo==='gasto'){if(t&&semAc(e.marca)!==semAc(t))df.push('o nome da loja');if(e.cat!==v.cat)df.push('a categoria');if(semAc(e.cartao)!==semAc(ct))df.push('o cartão');if(e.parc!==+v.parc)df.push('as parcelas');if(semAc(e.pessoa)!==semAc(ps))df.push('quem usou')}else if(v.tipo==='pagamento'&&semAc(e.quem)!==semAc(ps))df.push('quem pagou');
+    return{df,x:{...e,texto:fr,cent:c,data:d,...(v.tipo==='gasto'&&{marca:t||'Gasto',cat:v.cat,cartao:ct,parc:+v.parc,pessoa:ps})}}},
+  depois(){const v=valores(),m=this.monta(v),a=$('ir'),f=$('fat');if(!a||!f)return;a.href=m.x?paraMC(m.x):MC;
+    f.textContent=!m.x?'O Meu Caixa abre com tudo preenchido e você confirma lá.':(v.tipo==='gasto'?`${m.x.parc>1?`${m.x.parc}x de ${brl(parcela(m.x.cent,m.x.parc,1))}, a primeira na`:'Entra na'} fatura de ${nomeMes(m.x.mes)}.`:v.tipo==='entrada'?`Entra no caixa em ${nomeMes(m.x.mes)}.`:'')+(m.df.length?' Confira lá '+m.df.join(' e ')+': pode chegar diferente.':' Você confirma no Meu Caixa.')},
+  ler(){throw''}},
+ palavras:{nome:'palavra',fem:1,ini:()=>({classe:'substantivo'}),
+  html:x=>inp('t','Palavra',x.t,'required maxlength="60"')+sel('classe','Classe',x.classe,['substantivo','adjetivo','verbo','advérbio','interjeição','expressão'])+inp('sig','Significado',x.sig,'maxlength="200"'),
+  ler:v=>{if(!v.sig.trim())throw'Escreva o significado.';return{t:v.t.trim().toLowerCase(),classe:v.classe,sig:v.sig.trim().replace(/\.$/,'')}}},
+ exames:{nome:'exame',tit:x=>x.id?'Editar exame':'Incluir exame',ini:()=>({t:'Exame',data:''}),
+  html:x=>(x.id?'':cp('pdf','PDF do laudo','<input type="file" id="i-pdf" accept=".pdf,application/pdf">')+'<p class="soft" id="pdf-s" role="status">O PDF é lido aqui no aparelho e não é enviado a ninguém. Os resultados aparecem abaixo para você conferir.</p>')+`<input type="hidden" name="t" id="i-t" value="${esc(x.t)}"><div class="dois">${inp('data','Data da coleta',x.data,'type="date"')}${inp('lab','Laboratório',x.lab,'maxlength="60"')}</div>`+inp('med','Quem pediu',x.med,'maxlength="80"')+cp('txt','Resultados, um por linha',`<textarea id="i-txt2" name="txt" style="min-height:220px;font-size:14px" placeholder="Hemoglobina; 12,6 g/dL; 13,0 a 17,0">${esc(x.txt)}</textarea>`)+'<p class="soft">Formato: nome; valor; esperado. Aceita “4,5 a 5,5”, “Inferior a 34” ou “Superior a 90”.</p>',
+  ler:v=>{const i=lerRes(v.txt);if(!i.length)throw'Escolha o PDF ou escreva pelo menos um resultado.';if(!v.data)throw'Escolha a data da coleta.';return{t:'Exame',data:v.data,lab:v.lab.trim(),med:v.med.trim(),txt:v.txt,...montaEx(i)}}},
+ rot:{tit:()=>'Avisos',ini:()=>RC(),
+  html:x=>'<p class="soft">Desmarque o que não quer mais receber no app.</p>'+[['agua','Beber água'],['meds','Tomar medicação'],['busca','Buscar medicação'],['exame','Renovar exames']].map(([k,t])=>cx('a_'+k,t,'a_'+k in x?x['a_'+k]:!x.off?.[k])).join('')+`<div class="dois">${inp('de','Água a partir das (hora)',x.de,'inputmode="numeric"')}${inp('ate','Até as (hora)',x.ate,'inputmode="numeric"')}</div>`+inp('cada','Um copo a cada (minutos)',x.cada,'inputmode="numeric"')+inp('meds','Horários da medicação',Array.isArray(x.meds)?x.meds.join(', '):x.meds,'placeholder="09:00, 22:00"')+'<p class="soft">Vale só para o app. Os avisos do iPhone ficam no app Lembretes: para mudar ou cancelar, abra o app Lembretes.</p>',
+  async salvar(v){const de=Math.round(lerNum(v.de)),ate=Math.round(lerNum(v.ate)),cada=Math.round(lerNum(v.cada)),m=[...new Set(v.meds.split(/[,;]+|\s+e\s+/).map(t=>t.trim()).filter(Boolean).map(t=>{const q=t.match(/^(\d{1,2})(?:[:h](\d{2})?)?$/i);if(!q||+q[1]>23||+(q[2]||0)>59)throw'Escreva os horários assim: 09:00, 22:00';return p2(q[1])+':'+(q[2]||'00')}))].sort();
+    if(!(de>=0&&ate<=23&&de<ate))throw'A hora de começar precisa ser antes da hora de parar.';if(!(cada>=15&&cada<=480))throw'Use de 15 a 480 minutos.';
+    await grava('config','rotina','set',{de,ate,cada,meds:m,off:Object.fromEntries(['agua','meds','busca','exame'].map(k=>[k,!v['a_'+k]]))});return'Avisos salvos.'}},
+ indica:{nome:'indicação',fem:1,ini:()=>({tipo:'Filme',ordem:Date.now()}),
+  html:x=>opc('tipo',['Filme','Terror','Desenho','Fantasia','Documentário'].map(k=>[k,k]),x.tipo)+inp('t','Título',x.t,'required maxlength="100"')+inp('onde','Onde assistir',x.onde,'maxlength="40" placeholder="Netflix, HBO Max"')+inp('x','Sobre o que é',x.x,'maxlength="200"'),
+  ler:(v,x)=>({t:v.t.trim(),tipo:v.tipo,onde:v.onde.trim(),x:v.x.trim(),ordem:x.ordem||Date.now(),...(!x.id&&{visto:false,em:hoje()})})},
+ remedios:{nome:'medicação',fem:1,ini:()=>({cada:90,hist:[],ultima:''}),
+  html:x=>inp('t','Nome',x.t,'required maxlength="60"')+`<div class="dois">${inp('cada','Buscar a cada (dias)',x.cada,'inputmode="numeric"')}${inp('prox','Próxima busca',x.prox,'type="date"')}</div>`+inp('ultima','Última busca (se já buscou)',x.ultima,'type="date"')+'<p class="soft">Se mudar a última busca, a próxima é recalculada.</p>'+inp('obs','Observação',x.obs,'maxlength="200"'),
+  ler:(v,x)=>{const c=Math.round(lerNum(v.cada));if(!(c>=1&&c<=730))throw'Os dias precisam ser um número de 1 a 730.';const mud=v.ultima&&v.ultima!==x.ultima,prox=mud||(v.ultima&&c!==x.cada&&v.prox===x.prox)?mais(v.ultima,c):v.prox;if(!prox)throw'Escolha a data da próxima busca.';return{t:v.t.trim(),cada:c,prox,ultima:v.ultima,obs:v.obs.trim(),hist:mud?[...(x.hist||[]),v.ultima].slice(-60):x.hist||[]}}},
+ musicas:{nome:'playlist',fem:1,ini:()=>({}),
+  html:x=>inp('t','Nome',x.t,'required maxlength="80" placeholder="Ex.: treino pesado"')+inp('url','Link da playlist',x.url,'inputmode="url" placeholder="https://"'),
+  ler:v=>{const m=v.url.match(/https:\/\/[^\s"<>]+/);try{new URL(m[0])}catch{throw'Cole o link da playlist. Ele começa com https://'}return{t:v.t.trim(),url:m[0]}}},
+ lancos:{tit:()=>'Editar lançamento',ini:()=>({}),
+  html:x=>inp('texto','Lançamento',x.texto,'required maxlength="200"')+`<p class="soft">Dia: ${esc(quando(x.data))}. Mudar ou apagar aqui vale só para este app. No Meu Caixa, corrija por lá.</p>`,
+  ler:(v,x)=>{const e=entende(v.texto);if(!e||e.erro)throw'Falta o valor. Exemplo: mercado 120 nubank';if(!/(^|\s)(hoje|ontem|anteontem|\d{1,2}\/\d{1,2}(\/\d{2,4})?)(?=\s|$)/i.test(v.texto)||v.texto===x.texto){e.data=x.data;e.mes=x.mes||e.mes}return e}},
+ caixa:{tit:()=>'Trazer do Meu Caixa',bt:'Trazer',ini:()=>{novoBk=null;return{}},
+  html:()=>'<p class="soft">No Meu Caixa, toque em Exportar backup e escolha aqui o arquivo .json. O app guarda data, valor e nome dos seus gastos, os totais de cada mês e os nomes dos cartões e das pessoas. Nada muda no Meu Caixa.</p>'+cp('bk','Arquivo do backup','<input type="file" id="i-bk" accept=".json,application/json">')+'<p id="bk-r" class="soft"></p>',
+  async salvar(){if(!novoBk)throw'Escolha o arquivo do backup.';await grava('caixa','foto','set',novoBk);const n=novoBk.g.length;novoBk=null;return `${n} ${n===1?'gasto trazido':'gastos trazidos'}.`}},
+ notas:{nome:'nota',fem:1,ini:v=>({tipo:v||'nota',data:''}),
+  html:x=>opc('tipo',[['nota','Nota'],['diario','Diário']],x.tipo)+inp('t','Título',x.t,'maxlength="120"')+cp('corpo','Texto',`<textarea id="i-corpo" name="corpo">${esc(x.corpo)}</textarea>`)+`<div class="dois">${inp('data',x.id?'Dia':'Dia (vazio é hoje)',x.data,'type="date"')}${sel('humor','Como estava',x.humor||'',[['','Não informar'],...HUM])}</div>`+cx('fixa','Fixar no topo',x.fixa),
+  ler:v=>{if(!v.t.trim()&&!v.corpo.trim())throw'Escreva um título ou um texto.';return{tipo:v.tipo,t:v.t.trim(),corpo:v.corpo,data:v.data||hoje(),humor:v.humor,fixa:!!v.fixa,editado:Date.now()}}}
+};
+let novoBk=null;
+async function leBk(a){novoBk=null;$('erro').hidden=true;try{const o=JSON.parse(await a.text());if(o.app!=='meu-caixa'||!Array.isArray(o.gastos))throw 0;
+  const ok=x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.data)&&x.valor>0,ps={};[...o.gastos,...(o.pagamentos||[])].forEach(x=>{const n=String(x?.pessoa||'').trim();if(n)ps[n.toLowerCase()]=n});
+  const g=o.gastos.filter(x=>ok(x)&&!String(x.pessoa||'').trim()).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,1500).map(x=>({d:x.data,c:Math.round(x.valor*100),m:String(x.marca||'').slice(0,40)}));
+  novoBk={em:hoje(),ts:Date.now(),meses:resumoMeses(o),g,pessoas:Object.values(ps).slice(0,100),cartoes:(o.cartoes||[]).filter(c=>c?.nome&&c.id!=='sys-sem-cartao').slice(0,40).map(c=>({id:String(c.id),nome:String(c.nome),prox:c.venceProxMes!==false}))};
+  $('bk-r').textContent=`${g.length} gastos seus e ${novoBk.cartoes.length} cartões neste backup.`}catch{$('erro').textContent='Este arquivo não é um backup do Meu Caixa.';$('erro').hidden=false}}
+const D=$('folha');
+const valores=()=>{const o={};for(const e of D.querySelectorAll('[name]'))o[e.name]=e.type==='checkbox'?e.checked:e.value;return o};
+function abre(k,x,v0){ /* v0: rascunho a devolver aos campos */
+  if(!pronto()){toast('Seus dados ainda estão abrindo.');return}
+  const f=F[k];U.sheet={k,id:x.id||'',x};
+  D.innerHTML=`<form id="ff" novalidate><div class="row sp"><h2>${f.tit?esc(f.tit(x)):x.id?'Editar '+f.nome:(f.fem||k==='tarefas'?'Nova ':'Novo ')+f.nome}</h2><button type="button" data-a="fecha" class="sec2">Fechar</button></div><div id="campos" style="display:grid;gap:14px">${f.html(x)}</div><p id="erro" class="late" role="alert" hidden></p>${f.link?`<a class="pri lk" id="ir" href="${MC}" target="_blank" rel="noopener">${f.link}</a>`:`<button class="pri" id="salvar">${f.bt||'Salvar'}</button>`}${x.id?'<button type="button" class="late" data-a="apaga">Apagar</button>':''}</form>`;
+  if(v0)poe(v0);U.sheet.v0=JSON.stringify(v0?null:valores());f.depois?.();
+  if(!D.open)D.showModal();if(!x.id&&!v0)D.querySelector('#i-t')?.focus();
+}
+function poe(v){const k=U.sheet.k;if(k==='notas'||k==='gasto'||k==='indica'){const x={...U.sheet.x,...v};$('campos').innerHTML=F[k].html(x)}
+  for(const e of D.querySelectorAll('[name]'))if(e.name in v)e.type==='checkbox'?e.checked=v[e.name]:e.value=v[e.name];F[k].depois?.()}
+function fecha(){const s=U.sheet;if(s?.k in F){const v=valores();if(JSON.stringify(v)!==s.v0)toast('Fechou sem salvar.',()=>abre(s.k,s.x,v))}U.sheet=null;D.close()}
+async function salva(){
+  if(F[U.sheet.k].link){$('ir').click();return}
+  const s=U.sheet,f=F[s.k],er=m=>{$('erro').textContent=m;$('erro').hidden=false},b=$('salvar');if(b.disabled)return;
+  const v=valores();let d;
+  if('t'in v&&s.k!=='notas'&&!v.t.trim())return er('Escreva um nome.');
+  if(f.salvar){b.disabled=true;try{const m=await f.salvar(v);if(U.sheet===s){U.sheet=null;D.close()}desenha();toast(m)}catch(e){b.disabled=false;er(typeof e==='string'?e:msgErro(e))}return}
+  try{d=f.ler(v,s.x)}catch(e){return er(typeof e==='string'?e:'Confira os campos.')}
+  b.disabled=true;b.textContent='Salvando…';
+  const id=s.id||s.x.novo||novoId(s.k);
+  try{await grava(s.k,id,s.id?'upd':'set',s.id?d:{...d,criado:Date.now()})}catch(e){b.disabled=false;b.textContent=f.bt||'Salvar';return er(msgErro(e))}
+  if(s.k==='dinheiro')proxConta({...s.x,...d,id});
+  if(U.sheet===s){U.sheet=null;D.close()}toast('Salvo.');
+}
+async function apaga(){const s=U.sheet,x=acha(s.k,s.id);U.sheet=null;D.close();if(!x)return;const c=limpo(x);if(await tenta(grava(s.k,s.id,'del')))toast('Apagado.',()=>tenta(grava(s.k,s.id,'set',c)))}
+function menu(){U.sheet={k:'_'};D.innerHTML=`<form><div class="row sp"><h2>Adicionar</h2><button type="button" data-a="fecha" class="sec2">Fechar</button></div>${[['tarefas','Tarefa'],['gasto','Lançamento no Meu Caixa'],['dinheiro','Conta a vencer'],['treinou','Treino de hoje'],['musicas','Playlist'],['indica','Filme'],['notas','Nota'],['notas','Página do diário','diario']].map(([k,t,v])=>`<button type="button" class="sec2" style="text-align:left;min-height:52px" data-a="novo" data-k="${k}" data-v="${v||''}">${t}</button>`).join('')}</form>`;D.showModal()}
+function dic(){
+  if(!pronto()){toast('Seus dados ainda estão abrindo.');return}U.sheet={k:'_dic'};
+  D.innerHTML=`<form id="fd"><div class="row sp"><h2>Dicionário</h2><button type="button" data-a="fecha" class="sec2">Fechar</button></div><input id="dq" type="search" aria-label="Buscar palavra ou significado" placeholder="Buscar palavra ou significado" autocomplete="off"><button type="button" class="sec2" data-a="novo" data-k="palavras">Acrescentar palavra</button><p class="soft" id="dn" role="status"></p><div id="dl"></div></form>`;
+  dicLista();if(!D.open)D.showModal();D.scrollTop=0}
+function dicLista(){const q=semAc($('dq').value.trim()),P=palTodas().filter(w=>!q||semAc(w[0]+' '+w[2]).includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR'));
+  $('dn').textContent=P.length?`${P.length} ${P.length===1?'palavra':'palavras'}`:'Nenhuma palavra encontrada.';
+  $('dl').innerHTML=P.map(w=>`<div class="ex"><div class="row sp"><b style="font-size:18px">${esc(w[0])}</b>${w[3]?`<button type="button" class="reen" data-a="abre" data-k="palavras" data-id="${esc(w[3])}">Editar</button>`:`<span class="soft">${esc(w[1])}</span>`}</div><p>${esc(maiusc(w[2]))}.</p></div>`).join('')}
+function ajustes(){
+  if(!pronto()){toast('Seus dados ainda estão abrindo.');return}
+  const c=L('config').find(x=>x.id==='app')||{};U.sheet={k:'_aj'};
+  D.innerHTML=`<form id="fa"><div class="row sp"><h2>Ajustes</h2><button type="button" data-a="fecha" class="sec2">Fechar</button></div>${inp('nome','Como quer ser chamado',c.nome,'maxlength="40"')}<p id="erro" class="late" role="alert" hidden></p><button class="pri">Salvar</button><h2 style="margin-top:10px">Cópia de segurança</h2><p class="soft">Seus dados ficam só neste iPhone. Se apagar o app ou trocar de aparelho, eles somem, então baixe uma cópia de vez em quando.</p><button type="button" class="sec2" data-a="copia">${baixar?'Baixar cópia':'Copiar tudo'}</button>${cp('arq','Restaurar de uma cópia','<input type="file" id="i-arq" accept=".json,application/json">')}<div id="rest"></div></form>`;D.showModal();
+}
+async function salvaAj(){const c=L('config').find(x=>x.id==='app');if(await tenta(grava('config','app',c?'upd':'set',{nome:$('i-nome').value.trim()}))){U.sheet=null;D.close();toast('Salvo.')}}
+async function copia(){const o={app:'minha-vida',versao:1,em:new Date().toISOString(),dados:{}};COLS.forEach(c=>o.dados[c]=L(c));const s=JSON.stringify(o,null,1);
+  try{if(baixar){await baixar.save({filename:'minha-vida-'+hoje()+'.json',data:s});return}await navigator.clipboard.writeText(s);toast('Copiado. Cole em um lugar seguro.')}catch{toast('A cópia não foi feita.')}}
+let rest=null;
+async function leArq(a){rest=null;try{const o=JSON.parse(await a.text());if(o.app!=='minha-vida')throw 0;rest=[];COLS.forEach(c=>(o.dados[c]||[]).forEach(x=>x&&x.id&&rest.push([c,x])));$('rest').innerHTML=`<p style="margin-bottom:10px">A cópia tem ${rest.length} itens. Os que você ainda tem no app voltam à versão da cópia; os outros ficam como estão.</p><button type="button" class="pri" data-a="restaura">Restaurar</button>`}catch{$('rest').textContent='Este arquivo não é uma cópia do Minha vida.'}}
+async function restaura(b){if(!rest)return;b.disabled=true;let n=0;for(const[c,x]of rest){try{await grava(c,String(x.id),'set',limpo(x));n++}catch(e){toast(`Parou em ${n} de ${rest.length}. ${msgErro(e)}`);b.disabled=false;return}b.textContent=`${n} de ${rest.length}`;await new Promise(r=>setTimeout(r,60))}rest=null;U.sheet=null;D.close();toast('Cópia restaurada.')}
+
+/* ---------- CRONÔMETRO: conta pelo relógio, então segue certo com a tela apagada ---------- */
+let CR={ini:0,ac:0,alvo:0,fim:0},crI=0,som=null;
+try{const c=JSON.parse(localStorage.mv_cron||'null');if(c&&typeof c.ac==='number')CR=c}catch{}
+const crMs=()=>CR.ac+(CR.ini?Date.now()-CR.ini:0);
+const crSalva=()=>{try{localStorage.mv_cron=JSON.stringify(CR)}catch{}};
+function bipe(){try{navigator.vibrate?.([300,150,300])}catch{}if(!som)return;[0,.35,.7].forEach(t=>{const o=som.createOscillator(),g=som.createGain(),q=som.currentTime+t;o.frequency.value=880;g.gain.setValueAtTime(.35,q);g.gain.exponentialRampToValueAtTime(.001,q+.28);o.connect(g).connect(som.destination);o.start(q);o.stop(q+.3)})}
+function crMostra(){
+  let ms=crMs();
+  if(CR.alvo&&CR.ini&&ms>=CR.alvo*1000){const tarde=ms-CR.alvo*1000>3000;CR={...CR,ini:0,ac:CR.alvo*1000,fim:1};ms=CR.ac;crSalva();if(!tarde)bipe()}
+  const v=CR.alvo?Math.max(0,CR.alvo*1000-ms):ms,sg=CR.alvo?Math.ceil(v/1000):Math.floor(v/1000),h=Math.floor(sg/3600);
+  $('cr-t').textContent=(h?h+':':'')+p2(Math.floor(sg/60)%60)+':'+p2(sg%60)+(CR.alvo||h?'':','+Math.floor(v/100)%10);
+  $('cr-t').className=CR.fim?'fim':'';$('cr-b').hidden=!CR.alvo;$('cr-b').firstElementChild.style.width=CR.alvo?100-ms/CR.alvo/10+'%':0;
+  const b=CR.ini?'Pausar':CR.fim?'Descansar de novo':ms?'Continuar':'Iniciar';if($('cr-i').textContent!==b)$('cr-i').textContent=b;
+  const m=CR.fim?'Descanso acabou. Próxima série.':'';if($('cr-s').textContent!==m)$('cr-s').textContent=m;
+  if(CR.ini&&!crI)crI=setInterval(crMostra,100);if(!CR.ini&&crI){clearInterval(crI);crI=0}
+}
+const crMod=()=>{$('cr-m').innerHTML=chips('crMod',String(CR.alvo),[['0','Livre'],['30','30 s'],['60','1 min'],['90','1:30'],['120','2 min']])};
+crMod();crMostra();document.addEventListener('visibilitychange',()=>document.hidden||crMostra());
+
+/* ---------- TOQUES ---------- */
+const A={
+ tab:b=>vai(b.dataset.v),ft:b=>{U.ft=b.dataset.v;desenha()},fn:b=>{U.fn=b.dataset.v;desenha()},
+ irTreino:()=>{U.hb='treino';vai('habitos')},hb:b=>{U.hb=b.dataset.v;desenha()},pausaCl:()=>{U.clP=!U.clP;desenha()},fg:b=>{U.fg=b.dataset.v;desenha()},outroF:()=>{U.fi=(U.fi||0)+1+Math.floor(Math.random()*11);desenha()},guardaF:async b=>{const f=FILMES.find(x=>x[1]===b.dataset.v);if(f&&await tenta(grava('indica',novoId('indica'),'set',{t:f[1],x:maiusc(f[2])+'.',tipo:f[0],onde:'',ordem:Date.now(),em:hoje(),visto:false,criado:Date.now()})))toast('Guardado na lista.')},visto:b=>{const x=acha('indica',b.dataset.id);x&&tenta(grava('indica',x.id,'upd',{visto:!x.visto}))},
+ bebi:bebe,tomei:b=>gravaR({meds:{[b.dataset.v]:!RD().meds?.[b.dataset.v]}}),
+ popSim:()=>{const q=popQ;$('pop').close();soneca[q.k]=Date.now()+6e4;if(q.h)gravaR({meds:{[q.h]:true}});else bebe()},
+ popParar:()=>{const k=popQ.h?'meds':'agua';$('pop').close();gravaR({pausa:{[k]:true}});toast(`Sem avisos de ${k==='agua'?'água':'medicação'} no app até amanhã.`,()=>gravaR({pausa:{[k]:false}}))},
+ retoma:()=>gravaR({pausa:{agua:false,meds:false}}),
+ popDepois:()=>{soneca[popQ.k]=Date.now()+6e5;$('pop').close()},
+ rotCfg:()=>{const c=RC();abre('rot',{...c})},
+ crVai:()=>{try{som=som||new(window.AudioContext||window.webkitAudioContext)();som.resume()}catch{}
+  if(CR.ini)CR={...CR,ac:crMs(),ini:0};else CR={...CR,ac:CR.fim?0:CR.ac,fim:0,ini:Date.now()};crSalva();crMostra()},
+ crZera:()=>{CR={...CR,ini:0,ac:0,fim:0};crSalva();crMostra()},
+ crMod:b=>{CR={ini:0,ac:0,fim:0,alvo:+b.dataset.v};crSalva();crMod();crMostra()},
+ busquei:async b=>{const x=acha('remedios',b.dataset.id),d=hoje();if(!x||x.ultima===d)return;const a={prox:x.prox,ultima:x.ultima||'',hist:x.hist||[]},prox=mais(d,x.cada);if(await tenta(grava('remedios',x.id,'upd',{ultima:d,prox,hist:[...a.hist,d].slice(-60)})))toast('Próxima busca: '+dt(prox).toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+'.',()=>tenta(grava('remedios',x.id,'upd',a)))},
+ exame:b=>{U.ex=b.dataset.v;desenha()},apagaEx:async b=>{const x=acha('exames',b.dataset.id);if(!x)return;const c=limpo(x);if(await tenta(grava('exames',x.id,'del')))toast('Exame apagado.',()=>tenta(grava('exames',x.id,'set',c)))},
+ mesT:b=>{U.mt=maisMes((U.mt||hoje().slice(0,7))+'-01',+b.dataset.v).slice(0,7);desenha()},
+ diaT:b=>abre('treinou',acha('treinou',b.dataset.v)||{novo:b.dataset.v,data:b.dataset.v}),
+ treinei:()=>{const x=acha('treinou',hoje());gravaDia(hoje(),{ok:!x?.ok})},
+ exerc:b=>{const f=acha('treinos',b.dataset.id),e=f&&exs(f.corpo)[+b.dataset.v];if(!e)return;const k=f.id+'|'+e.l,a=acha('treinou',hoje())?.feitos||[];gravaDia(hoje(),{feitos:a.includes(k)?a.filter(y=>y!==k):[...a,k]})},
+ conclui:async b=>{const f=acha('treinos',b.dataset.id);if(f&&await gravaDia(hoje(),{ok:true,ficha:f.id,fnome:f.t}))toast('Treino de hoje marcado no calendário.')},
+ mais:()=>U.tab!=='tarefas'&&U.tab!=='notas'?menu():abre(U.tab,F[U.tab].ini(U.fn==='diario'&&U.tab==='notas'?'diario':'')),
+ novo:b=>abre(b.dataset.k,F[b.dataset.k].ini(b.dataset.v)),
+ abre:b=>{const x=acha(b.dataset.k,b.dataset.id);x&&abre(b.dataset.k,x)},
+ tarefa:b=>{const x=acha('tarefas',b.dataset.id);x&&marcaT(x)},
+ paga:async b=>{const x=acha('dinheiro',b.dataset.id);if(x&&await tenta(grava('dinheiro',x.id,'upd',{pago:!x.pago})))proxConta({...x,pago:!x.pago})},
+ opc:b=>{const v=valores();v[b.dataset.n]=b.dataset.v;poe(v)},
+ ajustes,dic,fecha,apaga,copia,restaura,desfazer:()=>{const f=desf;$('toast').hidden=true;desf=null;f?.()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){A[b.dataset.a](b);return}if(e.target===D)fecha()});
+D.addEventListener('cancel',e=>{e.preventDefault();fecha()});
+D.addEventListener('submit',e=>{e.preventDefault();e.target.id==='ff'?salva():e.target.id==='fa'?salvaAj():e.target.id==='fd'&&document.activeElement?.blur()});
+document.addEventListener('toggle',e=>{const f=e.target.dataset?.f;if(f&&e.target.isConnected)(U.ab??={})[f]=e.target.open},true);
+D.addEventListener('input',e=>{if(e.target.id==='dq')dicLista();if(e.target.id==='i-texto')F.importa.depois();if(U.sheet?.k==='gasto')F.gasto.depois()});
+D.addEventListener('click',e=>{if(e.target.id!=='ir')return;const m=F.gasto.monta(valores());if(!m.x){e.preventDefault();$('erro').textContent=m.erro;$('erro').hidden=false;return}
+  e.target.href=paraMC(m.x);tenta(grava('lancos',novoId('lancos'),'set',{...m.x,criado:Date.now()}));setTimeout(()=>{U.sheet=null;D.close();toast('Guardado aqui. Falta confirmar no Meu Caixa.')},60)});
+async function leTxt(a){const b=await a.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1252').decode(b)}
+  if(t.includes('\0')||a.size>200000){$('erro').textContent='Este arquivo não parece ser um .txt de treino.';$('erro').hidden=false;return}$('erro').hidden=true;$('i-texto').value=t;F.importa.depois()}
+D.addEventListener('change',e=>{if(e.target.id==='i-pdf'&&e.target.files[0])lePdf(e.target.files[0]);if(e.target.id==='i-bk'&&e.target.files[0])leBk(e.target.files[0]);if(e.target.id==='i-txt'&&e.target.files[0])leTxt(e.target.files[0]);if(e.target.id==='i-arq'&&e.target.files[0])leArq(e.target.files[0])});
+$('busca').addEventListener('input',desenha);
+$('q-lanca').addEventListener('input',previa);
+$('lanca').addEventListener('submit',e=>{e.preventDefault();$('b-lanca').click()});
+$('b-lanca').addEventListener('click',e=>{const i=$('q-lanca'),t=i.value.trim(),x=t&&entende(t);
+  if(!x||x.erro||!pronto()){e.preventDefault();if(!pronto())return toast('Seus dados ainda estão abrindo.');$('p-lanca').className='late';$('p-lanca').textContent=t?'Falta o valor. Exemplo: mercado 120 nubank':'Escreva o lançamento primeiro.';i.focus();return}
+  $('b-lanca').href=paraMC(x);tenta(grava('lancos',novoId('lancos'),'set',{...x,criado:Date.now()}));toast('Guardado aqui. Falta confirmar no Meu Caixa.');setTimeout(()=>{i.value='';previa()},50)});
+$('rapida').addEventListener('submit',async e=>{e.preventDefault();const i=$('q-hoje'),t=i.value.trim();if(!t)return;if(!pronto()){toast('Seus dados ainda estão abrindo.');return}
+  i.value='';const d=hoje();if(!await tenta(grava('tarefas',novoId('tarefas'),'set',{t,data:d,hora:'',area:'',rep:'',obs:'',imp:false,dia:+d.slice(8),feita:false,feitaEm:'',criado:Date.now()}))&&!i.value)i.value=t});
+let marca='';const vira=()=>{const m=hoje()+new Date().getHours();if(m!==marca){marca=m;desenha()}};setInterval(vira,60000);document.addEventListener('visibilitychange',()=>document.hidden||(vira(),vePop()));
+setInterval(()=>{if(U.tab==='saude'&&!document.hidden&&pronto()&&!D.open){const f=faltaA(),e=$('ag-f');if(e&&f!==null)e.textContent=f?`Próximo em ${f} min`:'Hora de beber água'}vePop()},20000);
+$('pop').addEventListener('cancel',e=>{e.preventDefault();A.popDepois()});
+
+/* ---------- INÍCIO ---------- */
+async function liga(volta){
+  const lento=setTimeout(()=>{if(!pronto()){U.falhou=1;aviso('Ainda não consegui abrir seus dados. Continuo tentando.');desenha()}},10000);
+  const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  use('downloads').then(x=>baixar=x);
+  const[d,u]=await Promise.all([use('db'),use('user')]),id=await u?.id();
+  if(!d||!id){clearTimeout(lento);U.falhou=1;aviso('Abra o app com a sua conta do Claude para ver e salvar seus dados.');desenha();return}
+  db=d;raiz='data/users/'+id+'/lists/';const certo=new Set();
+  COLS.forEach(c=>col(c).onSnapshot(q=>{
+    const antes=pronto();
+    if(!q.metadata.fromCache){certo.add(c);if(certo.size===COLS.length){clearTimeout(lento);U.falhou=0;aviso('')}}
+    if(S[c]||!q.metadata.fromCache||q.size)S[c]=q.docs.map(x=>({...x.data(),id:x.id}));
+    desenha();
+    if(!antes&&pronto()&&!(volta?.k in F))setTimeout(vePop,1200);
+    if(!antes&&pronto()&&volta?.k in F){const x=volta.id?acha(volta.k,volta.id)||volta.x:volta.x;abre(volta.k,x,volta.v);volta=null}
+  },()=>{clearTimeout(lento);aviso('A conexão com seus dados caiu. Feche e abra o app de novo.')}));
+}
+const hot=window.claude?.hot;
+hot?.snapshot(()=>({tab:U.tab,ft:U.ft,fn:U.fn,mt:U.mt,hb:U.hb,ab:U.ab,l:$('q-lanca').value,q:$('q-hoje').value,b:$('busca').value,s:U.sheet?.k in F?{k:U.sheet.k,id:U.sheet.id,x:U.sheet.x,v:valores()}:null}));
+const inicia=d=>{d=d||{};try{const t=localStorage.mv_tab;if(t in V&&d.tab)U.tab=t}catch{}
+  if(d.tab in V)U.tab=d.tab;if(d.ft)U.ft=d.ft;if(d.fn)U.fn=d.fn;if(d.mt)U.mt=d.mt;if(d.hb)U.hb=d.hb;if(d.ab)U.ab=d.ab;if(d.q)$('q-hoje').value=d.q;if(d.l)$('q-lanca').value=d.l;if(d.b)$('busca').value=d.b;
+  const hs=()=>{const h=location.hash.slice(1);if(h==='treino'||h==='calma'){U.hb=h;return'habitos'}return h==='agua'?'saude':h in V?h:''};const h0=hs();if(h0&&!d.tab)U.tab=h0;addEventListener('hashchange',()=>{const h=hs();if(h)vai(h)});
+  desenha();liga(d.s)};
+hot?.ready?hot.ready(inicia):inicia(hot?.data);
+}
+</script>
+</body>
+</html>

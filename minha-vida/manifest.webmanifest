@@ -1,0 +1,19 @@
+{
+ "name": "Minha vida",
+ "short_name": "Minha vida",
+ "lang": "pt-BR",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#08727b",
+ "theme_color": "#08727b",
+ "icons": [
+  {
+   "src": "icone.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
