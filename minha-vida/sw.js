@@ -1,4 +1,4 @@
-const C='minha-vida-2',A=['./','./index.html','./conectar.html','./manifest.webmanifest','./icone.png'];
+const C='minha-vida-3',A=['./','./index.html','./conectar.html','./manifest.webmanifest','./icone.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('minha-vida-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 /* rede primeiro, para pegar versões novas; sem internet, usa a cópia guardada */

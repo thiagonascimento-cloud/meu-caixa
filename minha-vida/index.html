@@ -177,7 +177,40 @@ textarea{resize:vertical;min-height:150px}
 .al{background:var(--sun)!important;color:#3a2600}.fat{background:var(--field);border-radius:12px;padding:12px 14px;font-size:15px}.lk{display:grid;place-items:center;text-decoration:none;min-height:44px;color:inherit}.pri.lk{color:var(--onCoral);flex:none}.mus{color:inherit;text-decoration:none;display:block}.reen{color:var(--seaT);font-weight:600;display:grid;place-items:center;min-height:44px;flex:none}.dg{display:grid;grid-template-columns:76px 1fr 96px;gap:10px;align-items:center;padding:7px 0}.dg .val{text-align:right}
 </style>
 <div class="top"><div class="wrap"><h1>Dinheiro</h1><p class="soft" style="margin-top:14px" id="g-rot"></p><p class="big sal" id="g-hoje"></p><div class="duo" id="duo"></div></div></div>
-<div class="wrap"><form id="lanca" class="sec"><label for="q-lanca"><h2>Lançar no Meu Caixa</h2></label><div class="quick" style="margin-top:10px"><input id="q-lanca" placeholder="mercado 120 nubank" autocomplete="off" maxlength="200"><a class="pri lk" id="b-lanca" href="https://thiagonascimento-cloud.github.io/meu-caixa/" target="_blank" rel="noopener">Lançar</a></div><button type="button" class="sec2" style="width:100%;margin-top:10px" data-a="novo" data-k="gasto">Preencher formulário completo</button><p class="soft" id="p-lanca" style="margin-top:8px" role="status"></p></form></div>
+<div class="wrap"><section id="lanca" class="sec" aria-label="Lançar no Meu Caixa"><h2>Lançar</h2>
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--field);border-radius:14px;padding:5px;margin:12px 0 16px}.seg button{border-radius:10px;font-weight:600;font-size:15px;color:var(--soft);padding:4px}.seg [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0002}
+#lanca form{display:grid;gap:14px}#lanca label:not(.cx){display:grid;gap:5px;font-weight:600;font-size:14px}#lanca label:not(.cx)>*{font-weight:400;font-size:16px}
+#lanca .cx{display:flex;align-items:center;gap:12px;min-height:44px}#lanca .cx input{width:24px;height:24px;accent-color:var(--sea);flex:none}
+#lanca input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}#lanca input::-webkit-date-and-time-value{text-align:left}
+#lanca .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}#lanca .pri{min-height:52px;font-size:17px}#lanca .pri:disabled{opacity:.6}
+</style>
+<div id="lc-con" class="fat" style="margin-bottom:16px" hidden></div>
+<div class="seg" role="group" aria-label="Tipo de lançamento"><button type="button" data-a="lcT" data-v="gastos" aria-pressed="true">Gasto</button><button type="button" data-a="lcT" data-v="proventos" aria-pressed="false">Provento</button><button type="button" data-a="lcT" data-v="pagamentos" aria-pressed="false">Me pagaram</button></div>
+<form id="lc-gastos" novalidate>
+<label for="lg-marca">Marca / estabelecimento<input id="lg-marca" placeholder="Onde foi a compra" autocomplete="off" maxlength="80"></label>
+<div class="dois"><label for="lg-data">Data da compra<input id="lg-data" type="date"></label><label for="lg-valor">Valor total (R$)<input id="lg-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label></div>
+<fieldset><legend>Categoria</legend><div class="chips" id="lg-cat"><button type="button" class="chip" data-a="lcC" aria-pressed="true">Despesa fixa</button><button type="button" class="chip" data-a="lcC" aria-pressed="false">Lazer</button><button type="button" class="chip" data-a="lcC" aria-pressed="false">Alimentação</button><button type="button" class="chip" data-a="lcC" aria-pressed="false">Outros</button></div></fieldset>
+<div class="dois"><label for="lg-cartao">Cartão usado<select id="lg-cartao"></select></label><label for="lg-parc">Parcelas<select id="lg-parc"></select></label></div>
+<label for="lg-fat">Entra na fatura de<select id="lg-fat"><option value="0"></option><option value="1"></option></select></label>
+<p class="soft" id="lg-dica"></p>
+<label class="cx" for="lg-outro"><input type="checkbox" id="lg-outro">Outra pessoa usou meu cartão</label>
+<label for="lg-pessoa" id="lg-pw" hidden>Nome da pessoa<input id="lg-pessoa" list="lc-ps" placeholder="Quem usou o cartão" autocomplete="off" maxlength="40"></label>
+<button class="pri">Adicionar gasto</button></form>
+<form id="lc-proventos" novalidate hidden>
+<label for="lp-desc">Descrição<input id="lp-desc" placeholder="Salário, 13º, freela…" autocomplete="off" maxlength="80"></label>
+<label for="lp-tipo">Tipo<select id="lp-tipo"><option>Salário</option><option>Extra / freela</option><option>Benefício</option><option>Rendimento</option><option>Outros</option></select></label>
+<div class="dois"><label for="lp-data">Data<input id="lp-data" type="date"></label><label for="lp-valor">Valor (R$)<input id="lp-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label></div>
+<label for="lp-mes">Entra no caixa em<select id="lp-mes"><option value="1"></option><option value="0"></option></select></label>
+<button class="pri">Adicionar provento</button></form>
+<form id="lc-pagamentos" novalidate hidden>
+<p class="soft">Quando alguém te devolve dinheiro. O valor sai do que a pessoa te deve.</p>
+<label for="lq-pessoa">Quem pagou<input id="lq-pessoa" list="lc-ps" placeholder="Nome da pessoa" autocomplete="off" maxlength="40"></label>
+<div class="dois"><label for="lq-data">Data<input id="lq-data" type="date"></label><label for="lq-valor">Valor (R$)<input id="lq-valor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label></div>
+<label for="lq-obs">Observação (opcional)<input id="lq-obs" placeholder="Pix, dinheiro…" autocomplete="off" maxlength="120"></label>
+<button class="pri">Registrar pagamento</button></form>
+<datalist id="lc-ps"></datalist><p id="lc-msg" role="status" style="margin-top:10px;font-weight:600"></p></section></div>
+
 <div class="wrap" id="c-dinheiro"></div>
 </section>
 
@@ -1016,20 +1049,19 @@ const paraMC=x=>MC+'?texto='+encodeURIComponent(x.data===hoje()?x.texto:x.texto.
 /* gastos só meus: backup do Meu Caixa + o que lancei aqui e ainda não está nele */
 function gastosDia(){const m={},ja={};(foto()?.g||[]).forEach(g=>{m[g.d]=(m[g.d]||0)+g.c;ja[g.d+g.c]=(ja[g.d+g.c]||0)+1;ja[g.d]=ja[g.d]||0});
   L('lancos').forEach(x=>{if(x.tipo!=='gasto'||x.pessoa)return;const k=x.data+x.cent;if(ja[k]>0){ja[k]--;return}m[x.data]=(m[x.data]||0)+x.cent});return m}
-function previa(){const t=$('q-lanca').value.trim(),x=t&&entende(t);$('p-lanca').className='soft';
-  $('p-lanca').textContent=!t?'Escreva como falaria: “uber 25,90 ontem”, “recebi 500 extra”. O Meu Caixa abre com a frase pronta e você confirma lá.':x?.erro?'Falta o valor. Exemplo: mercado 120 nubank':`${{gasto:'Gasto',entrada:'Entrada',pagamento:'Pagamento recebido'}[x.tipo]}: ${x.marca}, ${brl(x.cent)}${x.parc>1?' em '+x.parc+'x':''}, ${quando(x.data).toLowerCase()}${x.cartao?', '+x.cartao:''}${x.pessoa?', de '+x.pessoa:''}`;
-  $('b-lanca').href=x&&!x.erro?paraMC(x):MC}
+
 function vDinheiro(){
-  previa();const m0=hoje().slice(0,7),m1=somaM(m0,1),A0=mesDe(m0),A1=mesDe(m1),bs=base(),G=gastosDia(),h0=hoje(),f7=[...Array(7)].map((_,i)=>mais(h0,-i)),s7=f7.reduce((a,x)=>a+(G[x]||0),0),sm=Object.entries(G).reduce((a,[k,v])=>a+(k.startsWith(h0.slice(0,7))&&k<=h0?v:0),0),mx=Math.max(1,...f7.map(x=>G[x]||0)),ft=foto();
+  lcAtual();const m0=hoje().slice(0,7),m1=somaM(m0,1),A0=mesDe(m0),A1=mesDe(m1),bs=base(),G=gastosDia(),h0=hoje(),f7=[...Array(7)].map((_,i)=>mais(h0,-i)),s7=f7.reduce((a,x)=>a+(G[x]||0),0),sm=Object.entries(G).reduce((a,[k,v])=>a+(k.startsWith(h0.slice(0,7))&&k<=h0?v:0),0),mx=Math.max(1,...f7.map(x=>G[x]||0)),ft=foto();
   if(A0?.lim){const pc=Math.min(100,Math.round(A0.com/A0.lim*100));$('g-rot').textContent=(A0.resta>=0?'Ainda pode gastar em ':'Passou do provento fixo em ')+nomeMes(m0);$('g-hoje').textContent=brl(Math.abs(A0.resta));
     $('duo').innerHTML=`<div style="grid-column:1/-1"><div class="bar" style="margin:0"><i style="width:${pc}%"></i></div><p class="soft" style="margin-top:6px">Comprometido ${brl(A0.com)} de ${brl(A0.lim)} (${pc}%)${A0.aj?`. ${A0.aj<0?'Já desconta '+brl(-A0.aj)+' antecipados antes':'Inclui '+brl(A0.aj)+' de antecipação ou poupança'}`:''}</p></div><div><p class="soft">Gastei hoje</p><p class="big">${brl(G[h0]||0)}</p></div>${A1?.lim?`<div><p class="soft">${A1.resta>=0?'Livre em':'Passou em'} ${nomeMes(m1)}</p><p class="big">${brl(Math.abs(A1.resta))}</p></div>`:''}`}
   else{$('g-rot').textContent='Gastei hoje';$('g-hoje').textContent=brl(G[h0]||0);$('duo').innerHTML=`<div><p class="soft">Últimos 7 dias</p><p class="big">${brl(s7)}</p></div><div><p class="soft">Neste mês</p><p class="big">${brl(sm)}</p></div>`}
   const E3=[somaM(m0,-1),m0,m1].map(m=>[m,mesDe(m)]),mE=Math.max(1,...E3.map(([,x])=>x?Math.max(x.g,x.p):0))*1.08;
   const evo=!bs?'':`<div class="sec"><h2>Evolução dos meus gastos</h2><div class="evo">${E3.map(([m,x])=>`<div class="${m===m0?'at':m>m0?'pv':''}"><div class="col">${x?`<i style="height:${x.g/mE*100}%"></i>${x.p?`<u style="bottom:${x.p/mE*100}%"></u>`:''}`:''}</div><b>${x?brl(x.g):'sem dados'}</b><span class="soft">${m>m0?'previsto ':''}${nomeMes(m)}</span></div>`).join('')}</div><p class="soft" style="margin-top:10px">Por mês do pagamento. A linha é o quanto entra. ${A1?.lim?`Comprando hoje no cartão que vence no mês seguinte, o valor cai em ${nomeMes(m1)}. `:''}Base: ${bs.id==='print'?'print':'dados'} do Meu Caixa de ${esc(quando(bs.em).toLowerCase())}${novos().length?', mais o que lançou aqui depois':''}.</p></div>`;
   const LA=[...L('lancos')].sort((a,b)=>(b.criado||0)-(a.criado||0)).slice(0,30);
-  const dias=`<div class="sec"><div class="row sp"><h2>Meus dias</h2><span class="soft">${brl(s7)} em 7 dias</span></div>${f7.map(x=>`<div class="dg"><span class="soft">${x===h0?'Hoje':x===mais(h0,-1)?'Ontem':maiusc(dt(x).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'}))}</span><div class="bar"><i style="width:${(G[x]||0)/mx*100}%"></i></div><span class="val">${brl(G[x]||0)}</span></div>`).join('')}<p class="soft" style="margin:8px 0 12px">Só gastos seus, pela data da compra. ${ft?(MV.cfg.caixa?'Lido direto do Meu Caixa.':'Inclui o Meu Caixa de '+esc(quando(ft.em).toLowerCase())+'.'):'Por enquanto, soma só o que você lança aqui.'}</p><div class="chips">${MV.cfg.caixa?'':'<button class="sec2" data-a="ajustes">Ler o Meu Caixa sozinho</button>'}<a class="sec2 lk" href="${MC}" target="_blank" rel="noopener">Abrir o Meu Caixa</a></div></div>`;
+  const dias=`<div class="sec"><div class="row sp"><h2>Meus dias</h2><span class="soft">${brl(s7)} em 7 dias</span></div>${f7.map(x=>`<div class="dg"><span class="soft">${x===h0?'Hoje':x===mais(h0,-1)?'Ontem':maiusc(dt(x).toLocaleDateString('pt-BR',{weekday:'short',day:'numeric'}))}</span><div class="bar"><i style="width:${(G[x]||0)/mx*100}%"></i></div><span class="val">${brl(G[x]||0)}</span></div>`).join('')}<p class="soft" style="margin:8px 0 12px">Só gastos seus, pela data da compra. ${ft?(MV.cfg.caixa?'Lido direto do Meu Caixa.':'Inclui o Meu Caixa de '+esc(quando(ft.em).toLowerCase())+'.'):'Por enquanto, soma só o que você lança aqui.'}</p><div class="chips">${MV.cfg.caixa?'':'<button class="sec2" data-a="ajustes">Ligar ao Meu Caixa</button>'}<a class="sec2 lk" href="${MC}" target="_blank" rel="noopener">Abrir o Meu Caixa</a></div></div>`;
   const la=bloco('Lançados por aqui',LA.map(x=>`<div class="it"><button class="tx row sp" data-a="abre" data-k="lancos" data-id="${esc(x.id)}"><span><b>${esc(x.marca)}</b><span class="soft">${esc(quando(x.data))}${x.pessoa?' · de '+esc(x.pessoa):''}</span></span><span class="val">${x.tipo==='gasto'?'':'+ '}${brl(x.cent)}</span></button><a class="reen" href="${esc(paraMC(x))}" target="_blank" rel="noopener" aria-label="Enviar ${esc(x.marca)} de novo ao Meu Caixa">Reenviar</a></div>`).join(''));
-  return evo+dias+vContas()+la;
+  const ult=MV.cfg.caixa&&ft?bloco('Últimos gastos no Meu Caixa',ft.g.slice(0,8).map(x=>`<div class="it"><div class="tx row sp"><span><b>${esc(x.m||'Gasto')}</b><span class="soft">${esc(quando(x.d))}</span></span><span class="val">${brl(x.c)}</span></div></div>`).join('')):'';
+  return evo+dias+vContas()+(ult||la);
 }
 function vContas(){
   const D=[...L('dinheiro')].sort((a,b)=>a.data.localeCompare(b.data)),A=D.filter(x=>!x.pago),P=D.filter(x=>x.pago).reverse(),d=hoje(),fm=maisMes(d.slice(0,7)+'-01',1);
@@ -1214,16 +1246,18 @@ const F={
 let novoBk=null;
 const fazBk=o=>{const ok=x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.data)&&x.valor>0,ps={};[...o.gastos,...(o.pagamentos||[])].forEach(x=>{const n=String(x?.pessoa||'').trim();if(n)ps[n.toLowerCase()]=n});
   return{em:hoje(),ts:Date.now(),meses:resumoMeses(o),g:o.gastos.filter(x=>ok(x)&&!String(x.pessoa||'').trim()).sort((a,b)=>b.data.localeCompare(a.data)).slice(0,1500).map(x=>({d:x.data,c:Math.round(x.valor*100),m:String(x.marca||'').slice(0,40)})),pessoas:Object.values(ps).slice(0,100),cartoes:(o.cartoes||[]).filter(c=>c?.nome&&c.id!=='sys-sem-cartao').slice(0,40).map(c=>({id:String(c.id),nome:String(c.nome),prox:c.venceProxMes!==false}))}};
-/* lê o Meu Caixa direto da planilha dele; só leitura, não muda nada lá */
+/* lê o Meu Caixa direto da planilha dele e envia os lançamentos feitos aqui */
 let lendoMC=false;
-async function leMC(){const c=MV.cfg.caixa;if(!c||lendoMC||!pronto())return;lendoMC=true;
-  try{const j=await MV.pede(c,{}),o=j.dados;if(!Array.isArray(o?.gastos))throw{code:'falha'};const b=fazBk({gastos:o.gastos,proventos:o.proventos||[],pagamentos:o.pagamentos||[],cartoes:o.cartoes||[]}),f=foto(),lp=x=>x&&JSON.stringify([x.em,x.meses,x.g,x.pessoas,x.cartoes]);
+let mcP=null;
+async function leMC(){if(mcP)await mcP;return mcP=leMC1().finally(()=>mcP=null)}
+async function leMC1(){const c=MV.cfg.caixa;if(!c||lendoMC||!pronto())return;lendoMC=true;let den=false;
+  try{const env=(MV.cfg.fila||[]).slice(),j=await MV.pede(c,env.length?{ops:env}:{}),o=j.dados;if(env.length){await MV.guardaCfg('fila',(MV.cfg.fila||[]).slice(env.length));}den=!!(MV.cfg.fila||[]).length;if(!Array.isArray(o?.gastos))throw{code:'falha'};const b=fazBk({gastos:o.gastos,proventos:o.proventos||[],pagamentos:o.pagamentos||[],cartoes:o.cartoes||[]}),f=foto(),lp=x=>x&&JSON.stringify([x.em,x.meses,x.g,x.pessoas,x.cartoes]);
     U.mcS='ok';if(MV.cfg.caixa===c&&lp(b)!==lp(f&&{em:f.em,meses:f.meses,g:f.g,pessoas:f.pessoas,cartoes:f.cartoes}))await grava('caixa','foto','set',b)}
-  catch(e){U.mcS=e?.code==='chave'?'chave':'fora'}finally{lendoMC=false;stC();if(U.tab==='dinheiro')desenha()}}
-const stC=()=>{const a=$('st-v'),b=$('st-c');if(a)a.textContent=!MV.cfg.vida?'':MV.est.s==='ok'?'Tudo salvo na sua planilha às '+new Date(MV.est.hora).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':MV.est.s==='chave'?'A planilha recusou a chave. Conecte de novo.':MV.est.s==='fora'?'Sem conexão agora. Envio sozinho quando voltar.':'Enviando…';if(b)b.textContent=!MV.cfg.caixa?'':U.mcS==='ok'?'Lendo o Meu Caixa direto, sem backup.':U.mcS==='chave'?'O Meu Caixa recusou a chave. Conecte de novo.':U.mcS==='fora'?'Não consegui ler agora. Tento de novo sozinho.':'Lendo…'};
+  catch(e){U.mcS=e?.code==='chave'?'chave':'fora'}finally{lendoMC=false;if(den)setTimeout(leMC,300);stC();if(U.tab==='dinheiro')desenha()}}
+const stC=()=>{const a=$('st-v'),b=$('st-c');if(a)a.textContent=!MV.cfg.vida?'':MV.est.s==='ok'?'Tudo salvo na sua planilha às '+new Date(MV.est.hora).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':MV.est.s==='chave'?'A planilha recusou a chave. Conecte de novo.':MV.est.s==='fora'?'Sem conexão agora. Envio sozinho quando voltar.':'Enviando…';if(b)b.textContent=!MV.cfg.caixa?'':U.mcS==='ok'?'Ligado: lê os valores e grava o que você lança aqui.':U.mcS==='chave'?'O Meu Caixa recusou a chave. Conecte de novo.':U.mcS==='fora'?'Não consegui ler agora. Tento de novo sozinho.':'Lendo…'};
 MV.muda=stC;
 const conex=()=>`<h2 style="margin-top:10px">Salvar sozinho no Google</h2>`+(MV.cfg.vida?`<p id="st-v" class="fat" role="status"></p><button type="button" class="sec2" data-a="cpCod">Copiar código para outro aparelho</button><button type="button" class="late" data-a="desV">Desconectar</button>`:`<p class="soft">Conecte uma vez e nunca mais precisa baixar cópia. Tudo vai para uma planilha privada sua.</p><a class="sec2 lk" href="conectar.html" target="_blank" rel="noopener">Ver o passo a passo</a>${inp('cv','Código, ou endereço do App da Web','','autocapitalize="off" spellcheck="false" placeholder="mv1.… ou https://script.google.com/…"')}${inp('ck','Chave (só se colou o endereço)','','autocapitalize="off" spellcheck="false"')}<button type="button" class="pri" data-a="conV">Conectar</button>`)
- +`<h2 style="margin-top:10px">Ler o Meu Caixa sozinho</h2>`+(MV.cfg.caixa?`<p id="st-c" class="fat" role="status"></p><button type="button" class="late" data-a="desC">Desconectar</button>`:`<p class="soft">No Meu Caixa, em Planilha Google, toque em “Copiar código de conexão” e cole aqui.</p>${inp('cc','Código do Meu Caixa','','autocapitalize="off" spellcheck="false" placeholder="mc1.…"')}<button type="button" class="pri" data-a="conC">Conectar</button>`)+`<p id="erro2" class="late" role="alert" hidden></p>`;
+ +`<h2 style="margin-top:10px">Ligar ao Meu Caixa</h2>`+(MV.cfg.caixa?`<p id="st-c" class="fat" role="status"></p><button type="button" class="late" data-a="desC">Desconectar</button>`:`<p class="soft">No Meu Caixa, abra Planilha Google, depois Conectar outro aparelho, e toque em “Copiar código de conexão”. Cole aqui, não o endereço do site.</p>${inp('cc','Código do Meu Caixa','','autocapitalize="off" spellcheck="false" placeholder="mc1.…"')}<button type="button" class="pri" data-a="conC">Conectar</button>`)+`<p id="erro2" class="late" role="alert" hidden></p>`;
 const er2=m=>{$('erro2').textContent=m;$('erro2').hidden=false};
 async function leBk(a){novoBk=null;$('erro').hidden=true;try{const o=JSON.parse(await a.text());if(o.app!=='meu-caixa'||!Array.isArray(o.gastos))throw 0;
   const ok=x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.data)&&x.valor>0,ps={};[...o.gastos,...(o.pagamentos||[])].forEach(x=>{const n=String(x?.pessoa||'').trim();if(n)ps[n.toLowerCase()]=n});
@@ -1310,10 +1344,13 @@ const A={
   await MV.guardaCfg('desde',null);await MV.guardaCfg('vida',c);ajustes();await MV.sinc();desenha()},
  desV:async()=>{await MV.guardaCfg('vida',null);await MV.guardaCfg('desde',null);ajustes()},
  cpCod:async()=>{try{await navigator.clipboard.writeText(MV.cod('mv1',MV.cfg.vida));toast('Código copiado. Ele dá acesso aos seus dados: não compartilhe.')}catch{toast('Não consegui copiar.')}},
+ lcT:b=>{lcT=b.dataset.v;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));['gastos','proventos','pagamentos'].forEach(t=>$('lc-'+t).hidden=t!==lcT);lcMsg('')},
+ lcC:b=>$('lg-cat').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)),
+ conAqui:async b=>{b.disabled=true;try{const c=JSON.parse(localStorage.getItem('meu-caixa-sync'));if(!MV.URL_OK.test(c.url)||!c.chave)throw 0;const j=await MV.pede({url:c.url,chave:c.chave},{});if(!Array.isArray(j.dados?.gastos))throw 0;await MV.guardaCfg('caixa',{url:c.url,chave:c.chave});await leMC();desenha();toast('Meu Caixa ligado.')}catch{b.disabled=false;toast('Não consegui ligar. Use o código em Ajustes.')}},
  conC:async b=>{const c=MV.lerCod('mc1',$('i-cc').value);if(!c)return er2('Cole o código mc1 inteiro, copiado do Meu Caixa.');b.disabled=true;b.textContent='Conectando…';
   try{const j=await MV.pede(c,{});if(!Array.isArray(j.dados?.gastos))throw 0}catch(e){b.disabled=false;b.textContent='Conectar';return er2('O Meu Caixa não respondeu. Copie o código de novo e tente outra vez.')}
-  await MV.guardaCfg('caixa',c);ajustes();leMC()},
- desC:async()=>{await MV.guardaCfg('caixa',null);U.mcS='';ajustes()},
+  await MV.guardaCfg('caixa',c);ajustes();await leMC();desenha()},
+ desC:async()=>{await MV.guardaCfg('caixa',null);U.mcS='';ajustes();desenha()},
  depoisC:()=>{try{localStorage.mv_conv=hoje()}catch{}desenha()},
  crVai:()=>{try{som=som||new(window.AudioContext||window.webkitAudioContext)();som.resume()}catch{}
   if(CR.ini)CR={...CR,ac:crMs(),ini:0};else CR={...CR,ac:CR.fim?0:CR.ac,fim:0,ini:Date.now()};crSalva();crMostra()},
@@ -1327,7 +1364,7 @@ const A={
  exerc:b=>{const f=acha('treinos',b.dataset.id),e=f&&exs(f.corpo)[+b.dataset.v];if(!e)return;const k=f.id+'|'+e.l,a=acha('treinou',hoje())?.feitos||[];gravaDia(hoje(),{feitos:a.includes(k)?a.filter(y=>y!==k):[...a,k]})},
  conclui:async b=>{const f=acha('treinos',b.dataset.id);if(f&&await gravaDia(hoje(),{ok:true,ficha:f.id,fnome:f.t}))toast('Treino de hoje marcado no calendário.')},
  mais:()=>U.tab!=='tarefas'&&U.tab!=='notas'?menu():abre(U.tab,F[U.tab].ini(U.fn==='diario'&&U.tab==='notas'?'diario':'')),
- novo:b=>abre(b.dataset.k,F[b.dataset.k].ini(b.dataset.v)),
+ novo:b=>b.dataset.k==='gasto'?(U.sheet=null,D.open&&D.close(),vai('dinheiro'),$('lanca').scrollIntoView()):abre(b.dataset.k,F[b.dataset.k].ini(b.dataset.v)),
  abre:b=>{const x=acha(b.dataset.k,b.dataset.id);x&&abre(b.dataset.k,x)},
  tarefa:b=>{const x=acha('tarefas',b.dataset.id);x&&marcaT(x)},
  paga:async b=>{const x=acha('dinheiro',b.dataset.id);if(x&&await tenta(grava('dinheiro',x.id,'upd',{pago:!x.pago})))proxConta({...x,pago:!x.pago})},
@@ -1345,11 +1382,52 @@ async function leTxt(a){const b=await a.arrayBuffer();let t;try{t=new TextDecode
   if(t.includes('\0')||a.size>200000){$('erro').textContent='Este arquivo não parece ser um .txt de treino.';$('erro').hidden=false;return}$('erro').hidden=true;$('i-texto').value=t;F.importa.depois()}
 D.addEventListener('change',e=>{if(e.target.id==='i-pdf'&&e.target.files[0])lePdf(e.target.files[0]);if(e.target.id==='i-bk'&&e.target.files[0])leBk(e.target.files[0]);if(e.target.id==='i-txt'&&e.target.files[0])leTxt(e.target.files[0]);if(e.target.id==='i-arq'&&e.target.files[0])leArq(e.target.files[0])});
 $('busca').addEventListener('input',desenha);
-$('q-lanca').addEventListener('input',previa);
-$('lanca').addEventListener('submit',e=>{e.preventDefault();$('b-lanca').click()});
-$('b-lanca').addEventListener('click',e=>{const i=$('q-lanca'),t=i.value.trim(),x=t&&entende(t);
-  if(!x||x.erro||!pronto()){e.preventDefault();if(!pronto())return toast('Seus dados ainda estão abrindo.');$('p-lanca').className='late';$('p-lanca').textContent=t?'Falta o valor. Exemplo: mercado 120 nubank':'Escreva o lançamento primeiro.';i.focus();return}
-  $('b-lanca').href=paraMC(x);tenta(grava('lancos',novoId('lancos'),'set',{...x,criado:Date.now()}));toast('Guardado aqui. Falta confirmar no Meu Caixa.');setTimeout(()=>{i.value='';previa()},50)});
+/* ---------- LANÇAR: grava direto na planilha do Meu Caixa, com o mesmo registro que ele cria ---------- */
+let lcT='gastos',lcDup='';
+const cxFoto=()=>MV.cfg.caixa?(foto()?.cartoes||[]):[],venceP=id=>{const c=cxFoto().find(x=>x.id===id);return!!c&&c.prox!==false};
+const lcMsg=(m,er)=>{const e=$('lc-msg');e.textContent=m;e.className=er?'late':'';if(!er&&m)setTimeout(()=>{if(e.textContent===m)e.textContent=''},6000)};
+$('lg-parc').innerHTML=[...Array(24)].map((_,i)=>`<option value="${i+1}">${i?i+1+'x':'À vista (1x)'}</option>`).join('');
+function lcDica(){const d=$('lg-data').value||hoje(),m=d.slice(0,7);[...$('lg-fat').options].forEach(o=>o.textContent=`${nomeMes(somaM(m,+o.value))} (${o.value==='1'?'mês seguinte':'mês da compra'})`);
+  const n=+$('lg-parc').value,c=Math.round((lerNum($('lg-valor').value)||0)*100),f=nomeMes(somaM(m,+$('lg-fat').value));
+  $('lg-dica').textContent=n===1?`À vista: entra inteiro na fatura de ${f}.`:`${n} parcelas ${c>0?'de '+brl(parcela(c,n,1)):'mensais'}, começando na fatura de ${f}.`;
+  const p=($('lp-data').value||hoje()).slice(0,7);[...$('lp-mes').options].forEach(o=>{const x=somaM(p,+o.value);o.textContent=`${nomeMes(x)} ${x.slice(0,4)} (${o.value==='1'?'mês seguinte':'mês da data'})`})}
+/* atualiza listas sem apagar o que está sendo digitado */
+function lcAtual(){
+  ['lg-data','lp-data','lq-data'].forEach(i=>{const e=$(i);if(!e.dataset.mexeu&&document.activeElement!==e)e.value=hoje()});
+  const L=cxFoto(),s=$('lg-cartao'),k=JSON.stringify(L);if(s.dataset.k!==k){let v=s.value;try{v=v||localStorage.mv_ct||''}catch{}s.innerHTML=L.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')+'<option value="">Sem cartão</option>';s.dataset.k=k;s.value=L.some(c=>c.id===v)?v:L[0]?.id||'';if(!$('lg-fat').dataset.mexeu)$('lg-fat').value=venceP(s.value)?'1':'0'}
+  $('lc-ps').innerHTML=(foto()?.pessoas||[]).map(n=>`<option value="${esc(n)}">`).join('');
+  const w=$('lc-con'),fl=(MV.cfg.fila||[]).length;let h='';
+  if(!MV.cfg.caixa){let a=false;try{a=!!localStorage.getItem('meu-caixa-sync')}catch{}h=`<b>Ligue o Meu Caixa para lançar daqui</b><br>${a?'Ele já está conectado neste navegador, é só tocar.':'É uma vez só, com o código que ele gera.'}<div style="margin-top:10px"><button type="button" class="pri" data-a="${a?'conAqui':'ajustes'}">Conectar</button></div>`}
+  else if(U.mcS==='chave')h='O Meu Caixa recusou a chave. Conecte de novo em Ajustes.';
+  else if(fl)h=`${fl} ${fl===1?'lançamento aguardando':'lançamentos aguardando'} internet. Envio sozinho.`;
+  if(w.dataset.h!==h){w.dataset.h=h;w.innerHTML=h}w.hidden=!h;lcDica()}
+async function lcManda(op){await MV.guardaCfg('fila',[...(MV.cfg.fila||[]),op]);await leMC()}
+const lcFica=id=>(MV.cfg.fila||[]).some(o=>(o.doc?.id||o.id)===id);
+async function lcSalva(){
+  const T=lcT,p={gastos:'lg-',proventos:'lp-',pagamentos:'lq-'}[T],v=i=>$(p+i).value.trim(),b=$('lc-'+T).querySelector('.pri');if(b.disabled)return;
+  if(!MV.cfg.caixa)return lcMsg('Ligue o Meu Caixa primeiro, no botão Conectar acima.',1);
+  const n=lerNum(v('valor')),data=v('data');let doc,ok;
+  if(T==='gastos'&&!v('marca'))return lcMsg('Escreva onde foi a compra.',1);
+  if(T==='proventos'&&!v('desc'))return lcMsg('Escreva a descrição.',1);
+  if(T==='pagamentos'&&!v('pessoa'))return lcMsg('Escreva quem pagou.',1);
+  if(!data)return lcMsg('Escolha a data.',1);if(!(n>0))return lcMsg('Escreva um valor maior que zero.',1);
+  const valor=Math.round(n*100)/100,m=data.slice(0,7),base={data,valor,criado:Date.now(),id:Math.random().toString(36).slice(2)+Date.now().toString(36)};
+  if(T==='gastos'){const outro=$('lg-outro').checked;if(outro&&!v('pessoa'))return lcMsg('Informe o nome de quem usou o cartão.',1);
+    doc={...base,marca:v('marca'),categoria:$('lg-cat').querySelector('[aria-pressed=true]').textContent,parcelas:+v('parc'),cartao:v('cartao'),pessoa:outro?v('pessoa'):'',mes:somaM(m,+v('fat'))};
+    const ig=!doc.pessoa&&(foto()?.g||[]).find(x=>x.d===data&&x.c===Math.round(valor*100)),sg=data+valor+doc.marca;if(ig&&lcDup!==sg){lcDup=sg;return lcMsg(`Já existe ${ig.m||'um gasto'} de ${brl(ig.c)} (${quando(data).toLowerCase()}). Toque de novo para lançar mesmo assim.`,1)}
+    ok=`Gasto adicionado no Meu Caixa${doc.pessoa?' para '+doc.pessoa:''}`}
+  else if(T==='proventos'){doc={...base,descricao:v('desc'),tipo:v('tipo'),mes:somaM(m,+v('mes'))};ok='Provento adicionado no Meu Caixa'}
+  else{doc={...base,pessoa:v('pessoa'),obs:v('obs')};ok=`Pagamento de ${doc.pessoa} registrado no Meu Caixa`}
+  lcDup='';lcMsg('');const tx=b.textContent;b.disabled=true;b.textContent='Salvando…';
+  try{await lcManda({col:T,op:'set',doc});
+    if(T==='gastos'){['lg-marca','lg-valor','lg-pessoa'].forEach(i=>$(i).value='');$('lg-parc').value='1';$('lg-outro').checked=false;$('lg-pw').hidden=true;delete $('lg-fat').dataset.mexeu;$('lg-fat').value=venceP($('lg-cartao').value)?'1':'0';try{localStorage.mv_ct=$('lg-cartao').value}catch{}}
+    else(T==='proventos'?['lp-desc','lp-valor']:['lq-pessoa','lq-valor','lq-obs']).forEach(i=>$(i).value='');
+    ['lg-data','lp-data','lq-data'].forEach(i=>delete $(i).dataset.mexeu);lcAtual();
+    toast(lcFica(doc.id)?'Guardado. Vai para o Meu Caixa quando a internet voltar.':ok+'.',async()=>{await lcManda({col:T,op:'del',id:doc.id});toast('Lançamento desfeito.')})}
+  catch{lcMsg('Não salvou. Tente de novo.',1)}finally{b.disabled=false;b.textContent=tx}}
+['gastos','proventos','pagamentos'].forEach(t=>$('lc-'+t).addEventListener('submit',e=>{e.preventDefault();lcSalva()}));
+$('lanca').addEventListener('input',e=>{const t=e.target;if(t.type==='date'||t.id==='lg-fat')t.dataset.mexeu=1;if(t.id==='lg-cartao'){delete $('lg-fat').dataset.mexeu;$('lg-fat').value=venceP(t.value)?'1':'0'}if(t.id==='lg-outro'){$('lg-pw').hidden=!t.checked;if(t.checked)$('lg-pessoa').focus()}lcDica()});
+
 $('rapida').addEventListener('submit',async e=>{e.preventDefault();const i=$('q-hoje'),t=i.value.trim();if(!t)return;if(!pronto()){toast('Seus dados ainda estão abrindo.');return}
   i.value='';const d=hoje();if(!await tenta(grava('tarefas',novoId('tarefas'),'set',{t,data:d,hora:'',area:'',rep:'',obs:'',imp:false,dia:+d.slice(8),feita:false,feitaEm:'',criado:Date.now()}))&&!i.value)i.value=t});
 let marca='';const vira=()=>{const m=hoje()+new Date().getHours();if(m!==marca){marca=m;desenha()}};setInterval(vira,60000);document.addEventListener('visibilitychange',()=>document.hidden||(vira(),vePop(),leMC()));
@@ -1377,7 +1455,7 @@ const hot=window.claude?.hot;
 hot?.snapshot(()=>({tab:U.tab,ft:U.ft,fn:U.fn,mt:U.mt,hb:U.hb,ab:U.ab,l:$('q-lanca').value,q:$('q-hoje').value,b:$('busca').value,s:U.sheet?.k in F?{k:U.sheet.k,id:U.sheet.id,x:U.sheet.x,v:valores()}:null}));
 const inicia=d=>{d=d||{};try{const t=localStorage.mv_tab;if(t in V&&d.tab)U.tab=t}catch{}
   if(d.tab in V)U.tab=d.tab;if(d.ft)U.ft=d.ft;if(d.fn)U.fn=d.fn;if(d.mt)U.mt=d.mt;if(d.hb)U.hb=d.hb;if(d.ab)U.ab=d.ab;if(d.q)$('q-hoje').value=d.q;if(d.l)$('q-lanca').value=d.l;if(d.b)$('busca').value=d.b;
-  const hs=()=>{const h=location.hash.slice(1);if(h==='treino'||h==='calma'){U.hb=h;return'habitos'}return h==='agua'?'saude':h in V?h:''};const h0=hs();if(h0&&!d.tab)U.tab=h0;addEventListener('hashchange',()=>{const h=hs();if(h)vai(h)});
+  const hs=()=>{const h=location.hash.slice(1);if(h==='treino'||h==='calma'){U.hb=h;return'habitos'}return h==='agua'?'saude':h in V?h:''};const h0=hs();if(h0&&!d.tab)U.tab=h0;addEventListener('online',()=>leMC());addEventListener('hashchange',()=>{const h=hs();if(h)vai(h)});
   desenha();liga(d.s)};
 hot?.ready?hot.ready(inicia):inicia(hot?.data);
 }
